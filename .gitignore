@@ -28,6 +28,7 @@ data/
 # 抓包信息与非正式文档
 抓包信息/
 getAllChallenges接口详细说明.md
+liveries_flow_design.md
 
 # IP 白名单配置
 ip_whitelist.txt

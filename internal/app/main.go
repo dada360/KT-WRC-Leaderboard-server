@@ -1,0 +1,95 @@
+package app
+
+import (
+	"crypto/tls"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+
+	"wrclushu/internal/infra"
+)
+
+// Run 启动 HTTP 服务，是命令行入口调用的唯一业务启动点。
+func Run() {
+	addr := infra.GetEnv("ADDR", defaultAddr)
+	dataDir := infra.GetEnv("DATA_DIR", "data")
+
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		log.Fatalf("create data dir: %v", err)
+	}
+
+	logDir := infra.GetEnv("LOG_DIR", filepath.Join(dataDir, defaultLogDirName))
+	ghostDir := filepath.Join(dataDir, defaultGhostDirName)
+	logFile, err := infra.SetupLogging(logDir, defaultLogFileName)
+	if err != nil {
+		log.Fatalf("setup logging: %v", err)
+	}
+	defer logFile.Close()
+	if err := os.MkdirAll(ghostDir, 0o755); err != nil {
+		log.Fatalf("create ghost dir: %v", err)
+	}
+
+	dbPath := filepath.Join(dataDir, "wrc.db")
+	db, err := initDB(dbPath)
+	if err != nil {
+		log.Fatalf("init db: %v", err)
+	}
+	defer db.Close()
+
+	certPath := filepath.Join(dataDir, "local.crt")
+	keyPath := filepath.Join(dataDir, "local.key")
+	if err := infra.EnsureSelfSignedCert(certPath, keyPath, []string{"ktos.kylotonn.com", "nacon-os.com"}); err != nil {
+		log.Fatalf("ensure tls cert: %v", err)
+	}
+
+	db.SetMaxOpenConns(infra.GetEnvInt("DB_MAX_OPEN_CONNS", defaultDBMaxOpenConns))
+	db.SetMaxIdleConns(infra.GetEnvInt("DB_MAX_IDLE_CONNS", defaultDBMaxIdleConns))
+	db.SetConnMaxLifetime(infra.GetEnvDuration("DB_CONN_MAX_LIFETIME", defaultDBConnMaxLifetime))
+
+	redisAddr := infra.GetEnv("REDIS_ADDR", defaultRedisAddr)
+	redisPassword := infra.GetEnv("REDIS_PASSWORD", "")
+	redisDB := infra.GetEnvInt("REDIS_DB", defaultRedisDB)
+	redisTimeout := infra.GetEnvDuration("REDIS_TIMEOUT", defaultRedisTimeout)
+	redisClient := newRedisClient(redisAddr, redisPassword, redisDB, redisTimeout)
+	if redisClient != nil {
+		if err := redisClient.Ping(); err != nil {
+			log.Printf("redis disabled: %v", err)
+			redisClient = nil
+		} else {
+			log.Printf("redis connected: %s", redisAddr)
+		}
+	}
+
+	whitelistStore := newWhitelistStore()
+	srv := &server{
+		db:            db,
+		redis:         redisClient,
+		sessions:      newSessionStore(),
+		ipAccessGuard: newIPAccessGuard(),
+		whitelist:     whitelistStore,
+		ghostDir:      ghostDir,
+	}
+
+	if err := whitelistStore.Reload(db, redisClient); err != nil {
+		log.Printf("load whitelist failed: %v", err)
+	}
+
+	router := newRouter(srv)
+	httpServer := &http.Server{
+		Addr:    addr,
+		Handler: router,
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+		},
+	}
+
+	log.Printf("listening on https://%s", infra.NormalizeAddr(addr))
+	log.Printf("db: %s", dbPath)
+	log.Printf("log file: %s", filepath.Join(logDir, defaultLogFileName))
+	log.Printf("tls cert: %s", certPath)
+
+	if err := httpServer.ListenAndServeTLS(certPath, keyPath); err != nil {
+		log.Fatalf("server stopped: %v", err)
+	}
+}

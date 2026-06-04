@@ -1,0 +1,33 @@
+# 运行时数据（数据库、证书、日志、涂装/幽灵文件）
+data/
+
+# 数据库文件
+*.db
+*.db-shm
+*.db-wal
+
+# 证书与密钥
+*.crt
+*.key
+*.pem
+
+# 日志
+*.log
+
+# 二进制压缩包
+*.rar
+*.zip
+
+# 编译产物
+*.exe
+*.dll
+
+# Claude Code 本地配置
+.claude/settings.local.json
+
+# 抓包信息与非正式文档
+抓包信息/
+getAllChallenges接口详细说明.md
+
+# IP 白名单配置
+ip_whitelist.txt

@@ -1,6 +1,6 @@
 # WRC 本地接口服务
 
-这是一个基于 `Go + Gin + SQLite` 的本地 HTTPS 服务，用于承接 WRC 相关的游戏登录、排行榜成绩提交、排行榜查询，以及本地 IP 白名单管理。
+这是一个基于 `Go + Gin + SQLite` 的本地 HTTPS 服务，用于承接 WRC 相关的游戏登录、排行榜成绩提交、排行榜查询，以及本地 IP 白名单管理(当前项目已经关闭)。
 
 当前项目已经收缩为极简架构：
 
@@ -9,6 +9,17 @@
 - 删除旧网页排行榜体系
 - 删除 `/v1/analytics` 链路
 - 只保留游戏接口和本地白名单管理页
+
+ #  碎碎念
+- 你需要把游戏请求转发到服务端之上，可以通过修改Host文件，但是需要使用443端口来启动项目。
+- 还可以修改游戏的DUMMYS.DAT文件来指向你的服务端，但是这里不会提供修改工具。
+- 日赛修改需要访问/admin/daily-challenges,至多可以添加10个地图,但是地图的id存在某些问题，例如意大利。
+- 如果你自己打算部署服务端，我希望可以无偿分享出来，算是为这个游戏做贡献了。
+- 最后有一些已知的问题需要说明，你也可以自己动手修复:
+- 第一是不要点击任何玩家头像或排行榜成绩，因为没有做返回信息的接口，游戏会立马崩溃,其实之前写了，但是我觉得调用频繁就删除了。
+- 第二是排行榜没有做幽灵车支持，因为这需要庞大的服务器带宽，你可以自己增加，框架已经写好了。
+- 第三是很多接口都没有做，精力有限，而且当时趁官方恢复服务器时抓包的信息不多，只做了最基础的部分，不过我认为已经够用了。
+- 关于涂装方面，当时没有抓包的信息，全部是通过ida逆向反推的json结构体，所以贴纸没有做，只做了车辆涂装，不过我认为也够用了。
 
 ## 文档与编码约定
 
@@ -65,7 +76,7 @@
   - `POST /admin/ip-whitelist/:id/status`
 
 ## 运行要求
-
+- 项目必须以HTTPS启动，否则游戏无法连接，所以你需要准备证书文件
 - 建议在 Windows PowerShell 下运行。
 - 首次启动会自动创建数据目录、SQLite 数据库、自签名证书和日志文件。
 - Redis 不是必需项；如果 `REDIS_ADDR` 未配置或连接失败，服务会自动退回仅使用 SQLite + 内存白名单缓存。
@@ -84,6 +95,8 @@ go run ./cmd/wrclushu
 ```
 
 启动后会自动输出实际监听地址、数据库路径、日志路径和证书路径。
+
+
 
 ## 常用环境变量
 
@@ -113,6 +126,8 @@ go run ./cmd/wrclushu
 
 ## Host 与访问限制
 
+- 这里我暂时解除了ip白名单，所有人知道ip的情况下都可以连接到服务端。
+- 
 - 服务默认接受 `ktos.kylotonn.com`、`nacon-os.com`、`127.0.0.1`、`localhost`，以及直接使用 IP 的访问。
 - 白名单优先从 SQLite 读取；如果数据库白名单表为空，会自动导入 `ip_whitelist.txt`。
 - `ip_whitelist.txt` 当前默认包含本地地址，并保留一个额外示例 IP。
@@ -145,25 +160,6 @@ go run ./cmd/wrclushu
 - `created_at`
 - `updated_at`
 
-涂装数据表说明：
-
-- `liveries`：涂装元数据表，`uid` 为涂装唯一业务 ID，`shape` 为车辆/模板 ID，文件路径字段指向 `data/liveries/shape_<shape>/<uid>/` 下的真实文件。
-- `livery_obtains`：用户获得涂装关系表，按 `livery_uid + user_id` 唯一。
-- `livery_likes`：用户点赞涂装关系表，当前为后续 `/liveries/catalog/like` 预留。
-
-涂装二进制文件不直接写入 SQLite，默认文件结构为：
-
-```text
-data/
-  liveries/
-    shape_3/
-      12345/
-        data.bin
-        thumbnail.png
-        texture.bin
-```
-
-完整涂装设计见 `liveries_flow_design.md`。
 
 ## 排行榜说明
 
@@ -211,22 +207,4 @@ wrclushu.exe
 go build -o .\wrclushu.exe .\cmd\wrclushu
 ```
 
-## 压测工具
 
-仓库内置压测工具：
-
-```powershell
-go run ./cmd/loadtest -base-url https://127.0.0.1:8443 -scenario login -workers 20 -duration 20s
-```
-
-也可以使用包装脚本：
-
-```powershell
-.\scripts\loadtest.ps1 -base-url https://127.0.0.1:8443 -scenario score -workers 1 -duration 10s
-```
-
-## 相关文档
-
-- `docs/DESIGN.md`：当前极简架构、数据模型、白名单与排行榜接口说明
-- `docs/WORKLOG.md`：本轮精简和重构记录
-- `liveries_flow_design.md`：WRC11 车辆涂装接口、上传流程、SQLite 表结构和文件存储方案

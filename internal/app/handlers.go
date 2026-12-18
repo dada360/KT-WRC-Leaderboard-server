@@ -5,12 +5,10 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 )
-
 
 func (s *server) requireToken(input tokenOnlyRequest, c *gin.Context) bool {
 	_, dbUser, err := s.requireSessionUser(input.Token)
@@ -228,15 +226,17 @@ func (s *server) handleDownloadCarState(c *gin.Context) {
 func (s *server) handleAttachmentDownload(c *gin.Context) {
 	table := strings.TrimSpace(c.Param("table"))
 	name := strings.TrimSpace(c.Param("name"))
-	if strings.HasSuffix(strings.ToLower(name), ".attach") && strings.TrimSpace(s.ghostDir) != "" && table != "" {
-		path := filepath.Join(s.ghostDir, filepath.Base(table), filepath.Base(name))
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
-			content, err := os.ReadFile(path)
-			if err == nil {
-				c.Header("Content-Type", "application/octet-stream")
-				c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filepath.Base(name)))
-				c.Data(http.StatusOK, "application/octet-stream", content)
-				return
+	// table/name 只允许白名单字符，且最终路径必须落在 ghostDir 内（防止目录穿越）。
+	if strings.TrimSpace(s.ghostDir) != "" && validGhostTableName(table) && validGhostFileName(name) {
+		if path, err := ghostAttachmentPath(s.ghostDir, table, strings.TrimSuffix(name, ".attach")); err == nil {
+			if file, err := os.Open(path); err == nil {
+				defer file.Close()
+				if info, err := file.Stat(); err == nil && !info.IsDir() {
+					c.Header("Content-Type", "application/octet-stream")
+					c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", name))
+					http.ServeContent(c.Writer, c.Request, name, info.ModTime(), file)
+					return
+				}
 			}
 		}
 	}
@@ -323,21 +323,108 @@ func (s *server) handleGetActiveNews(c *gin.Context) {
 	}})
 }
 
+// normalizePlayerTeamState 保证 player_status 与 team_small_dc.uid 的组合有效。
+// 游戏端 sub_14087BF50 判定：status=2 时必须无队伍（uid 为空），status=0/1 时必须有队伍；
+// 否则会被视为缓存数据无效，点击排行榜时回退读取已失效的栈上 player_dc 并崩溃。
+func normalizePlayerTeamState(teamUID string, playerStatus int) (string, int) {
+	teamUID = strings.TrimSpace(teamUID)
+	if teamUID == "" {
+		return "", 2
+	}
+	if playerStatus != 0 && playerStatus != 1 {
+		return teamUID, 0
+	}
+	return teamUID, playerStatus
+}
+
+// buildPlayerCardDC 构造 player_dc / other_player_dc 共用的玩家数据块。
+func buildPlayerCardDC(identity playerCardIdentity, avatarID, backgroundID, titleID, xpValue, playerStatus int, teamUID string) gin.H {
+	teamUID, playerStatus = normalizePlayerTeamState(teamUID, playerStatus)
+	return gin.H{
+		"player_ids": gin.H{
+			"user_id":          identity.UserID,
+			"nickname":         identity.Nickname,
+			"platform":         identity.Platform,
+			"platform_user_id": identity.PlatformUserID,
+			"generic_id":       identity.GenericID,
+		},
+		"player_team_dc": gin.H{
+			"team_small_dc": gin.H{
+				"uid":                          teamUID,
+				"team_name":                    "",
+				"owner_platform":               "",
+				"owner_platform_user_id":       "",
+				"current_league_team_group":    -1,
+				"current_league_team_league":   -1,
+				"current_league_team_division": -1,
+				"private":                      false,
+				"avatar_id":                    -1,
+				"background_id":                0,
+				"title1_id":                    0,
+				"title2_id":                    1,
+			},
+			"player_status": playerStatus,
+		},
+		"avatar_id":                    avatarID,
+		"background_id":                backgroundID,
+		"title_id":                     titleID,
+		"xp_value":                     xpValue,
+		"current_league_solo_group":    1,
+		"current_league_solo_league":   6,
+		"current_league_solo_division": 1,
+	}
+}
+
+// handleGetAnotherPlayerDriverCard 处理排行榜/社交中点击其他玩家时拉取驾驶卡数据。
+// 抓包 2026-04-08-195026 已确认：请求字段 player_uid；响应 data 必须包含 player、
+// other_player_dc 与 social_error_code，不能返回空对象，否则客户端解析崩溃。
 func (s *server) handleGetAnotherPlayerDriverCard(c *gin.Context) {
 	rawJWT, err := readRawBody(c)
 	if err != nil {
 		s.writeError(c, http.StatusBadRequest, "INVALID_BODY", err.Error())
 		return
 	}
-	var input tokenOnlyRequest
+	var input getAnotherPlayerDriverCardRequest
 	if err := decodeJWTPayload(rawJWT, &input); err != nil {
 		s.writeError(c, http.StatusBadRequest, "INVALID_JWT", err.Error())
 		return
 	}
-	if !s.requireToken(input, c) {
+	current, dbUser, err := s.requireSessionUser(input.Token)
+	if err != nil {
+		s.writeError(c, http.StatusUnauthorized, "INVALID_TOKEN", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, apiResponse{Status: 0, StatusText: "Ok", Date: nowUnix(), Data: gin.H{}})
+	c.Set(ctxNickname, dbUser.Nickname)
+
+	other, err := s.findPlayerCardIdentity(input.PlayerUID)
+	if err != nil {
+		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+		return
+	}
+	currentPlatform := strings.TrimSpace(dbUser.Platform)
+	if currentPlatform == "" {
+		currentPlatform = "Steam"
+	}
+	currentIdentity := playerCardIdentity{
+		UserID:         fmt.Sprintf("%d", current.UserID),
+		Nickname:       dbUser.Nickname,
+		Platform:       currentPlatform,
+		PlatformUserID: dbUser.PlatformUserID,
+		GenericID:      current.UserID,
+	}
+
+	c.JSON(http.StatusOK, apiResponse{Status: 0, StatusText: "Ok", Date: nowUnix(), Data: gin.H{
+		"player": gin.H{
+			"player_dc":                          buildPlayerCardDC(currentIdentity, input.AvatarID, input.BackgroundID, input.TitleID, input.XPValue, input.CurrentPlayerStatus, input.CurrentTeamUID),
+			"status_code":                        0,
+			"last_period_league_solo_group_rank": 810,
+			"last_period_league_solo_group_size": 114514,
+			"last_period_league_team_group_rank": -1,
+			"last_period_league_team_group_size": 0,
+		},
+		"other_player_dc":   buildPlayerCardDC(other, -1, 0, 0, 0, 2, ""),
+		"social_error_code": 0,
+	}})
 }
 
 func (s *server) handleMultiplayerConnect(c *gin.Context) {

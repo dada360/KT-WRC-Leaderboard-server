@@ -56,9 +56,10 @@ func TestLoginAndRankingFlow(t *testing.T) {
 	if !strings.Contains(recorder.Body.String(), `"nickname":"tester_one"`) {
 		t.Fatalf("scoreGet should contain inserted ranking row, body=%s", recorder.Body.String())
 	}
-	if !strings.Contains(recorder.Body.String(), `"download_prefix":"https://127.0.0.1/wrc11/prod/attachments/47/"`) ||
-		!strings.Contains(recorder.Body.String(), `"download_token":"3_20260408084440_3dbe557a9ff5e4366f2fc0ac_4ddbd4c5c39660f6dbdabe4ac28062201d5f7bbe_002_20260409084440_0020_dnld"`) {
-		t.Fatalf("scoreGet should contain fixed attachment download fields, body=%s", recorder.Body.String())
+	if !strings.Contains(recorder.Body.String(), `"download_prefix":"https://127.0.0.1/wrc11/prod/attachments/rallymxshk_wrc/"`) ||
+		!strings.Contains(recorder.Body.String(), `"download_token":"1145141919810"`) ||
+		!strings.Contains(recorder.Body.String(), `"attachment":false`) {
+		t.Fatalf("scoreGet should contain attachment download fields and attachment=false, body=%s", recorder.Body.String())
 	}
 }
 
@@ -129,8 +130,8 @@ func TestFixedCompatEndpoints(t *testing.T) {
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"nicknames":[]`) {
 		t.Fatalf("getUsersNickname body=%s", recorder.Body.String())
 	}
-	recorder = performBodyRequest(router, http.MethodPost, "/wrc11/prod/social/getAnotherPlayerDriverCard", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "token": token}), "text/plain", "127.0.0.1:12345")
-	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"data":{}`) {
+	recorder = performBodyRequest(router, http.MethodPost, "/wrc11/prod/social/getAnotherPlayerDriverCard", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "player_uid": "1", "token": token}), "text/plain", "127.0.0.1:12345")
+	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), `"player_dc":{`) || !strings.Contains(recorder.Body.String(), `"other_player_dc":{`) || !strings.Contains(recorder.Body.String(), `"social_error_code":0`) {
 		t.Fatalf("driver card body=%s", recorder.Body.String())
 	}
 	recorder = performBodyRequest(router, http.MethodPost, "/wrc11/prod/users/updatePlayerCustomization", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "token": token}), "text/plain", "127.0.0.1:12345")
@@ -297,11 +298,13 @@ func TestUploadLiveryStoresMetadataFilesAndDownloadEndpoints(t *testing.T) {
 	if len(resp.Data.Livery.PlayerIDs) != 1 || resp.Data.Livery.PlayerIDs[0] != parsedUserID {
 		t.Fatalf("unexpected player ids: %+v", resp.Data.Livery.PlayerIDs)
 	}
-	expectedBase := "https://127.0.0.1/liveries/" + resp.Data.UID
-	if resp.Data.Livery.DownloadInfos.DownloadToken != "token_livery_"+resp.Data.UID ||
-		resp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data" ||
-		resp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" ||
-		resp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+	expectedBase := "https://127.0.0.1/LiveryEditor/liveries/" + resp.Data.UID
+	expectedToken := resp.Data.Livery.DownloadInfos.DownloadToken
+	expectedQuery := "?download_token=" + expectedToken
+	if expectedToken != "token_livery_"+resp.Data.UID ||
+		resp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery ||
+		resp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery ||
+		resp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
 		t.Fatalf("unexpected download infos: %+v", resp.Data.Livery.DownloadInfos)
 	}
 
@@ -345,7 +348,15 @@ FROM liveries WHERE uid = ?
 		{path: "/liveries/" + resp.Data.UID + "/thumbnail.png", want: thumbnailBytes, contentType: "image/png"},
 		{path: "/liveries/" + resp.Data.UID + "/texture", want: textureBytes, contentType: "application/octet-stream"},
 	} {
-		download := performBodyRequest(router, http.MethodGet, tc.path, "", "", "127.0.0.1:12345")
+		unauthorized := performBodyRequest(router, http.MethodGet, tc.path, "", "", "127.0.0.1:12345")
+		if unauthorized.Code != http.StatusForbidden {
+			t.Fatalf("download %s without token status=%d body=%s", tc.path, unauthorized.Code, unauthorized.Body.String())
+		}
+		wrongToken := performBodyRequest(router, http.MethodGet, tc.path+"?download_token=wrong", "", "", "127.0.0.1:12345")
+		if wrongToken.Code != http.StatusForbidden {
+			t.Fatalf("download %s with wrong token status=%d body=%s", tc.path, wrongToken.Code, wrongToken.Body.String())
+		}
+		download := performBodyRequest(router, http.MethodGet, tc.path+expectedQuery, "", "", "127.0.0.1:12345")
 		if download.Code != http.StatusOK {
 			t.Fatalf("download %s status=%d body=%s", tc.path, download.Code, download.Body.String())
 		}
@@ -354,6 +365,29 @@ FROM liveries WHERE uid = ?
 		}
 		if string(download.Body.Bytes()) != string(tc.want) {
 			t.Fatalf("download %s body=%q", tc.path, download.Body.String())
+		}
+	}
+	aliasQuery := performBodyRequest(router, http.MethodGet, "/liveries/"+resp.Data.UID+"/data?token="+expectedToken, "", "", "127.0.0.1:12345")
+	if aliasQuery.Code != http.StatusOK {
+		t.Fatalf("download with token alias status=%d body=%s", aliasQuery.Code, aliasQuery.Body.String())
+	}
+	// 返回给客户端的 download_path_* 带 LiveryEditor/ 前缀（客户端 LAN 同步依赖该子串），
+	// 对应路径必须能直接下载。
+	for _, tc := range []struct {
+		path string
+		want []byte
+	}{
+		{path: "/LiveryEditor/liveries/" + resp.Data.UID + "/data", want: dataBytes},
+		{path: "/LiveryEditor/liveries/" + resp.Data.UID + "/thumbnail.png", want: thumbnailBytes},
+		{path: "/LiveryEditor/liveries/" + resp.Data.UID + "/texture", want: textureBytes},
+	} {
+		noToken := performBodyRequest(router, http.MethodGet, tc.path, "", "", "127.0.0.1:12345")
+		if noToken.Code != http.StatusForbidden {
+			t.Fatalf("download %s without token status=%d body=%s", tc.path, noToken.Code, noToken.Body.String())
+		}
+		download := performBodyRequest(router, http.MethodGet, tc.path+expectedQuery, "", "", "127.0.0.1:12345")
+		if download.Code != http.StatusOK || string(download.Body.Bytes()) != string(tc.want) {
+			t.Fatalf("download %s status=%d body=%q", tc.path, download.Code, download.Body.String())
 		}
 	}
 
@@ -433,8 +467,9 @@ func TestGetLiveriesReturnsUploadedRecords(t *testing.T) {
 	if len(item.PlayerIDs) != 1 || item.PlayerIDs[0] != parsedUserID {
 		t.Fatalf("unexpected catalog player ids: %+v", item.PlayerIDs)
 	}
-	expectedBase := "https://127.0.0.1/liveries/" + uploadResp.Data.UID
-	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data" || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+	expectedBase := "https://127.0.0.1/LiveryEditor/liveries/" + uploadResp.Data.UID
+	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
+	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
 		t.Fatalf("unexpected catalog download infos: %+v", item.DownloadInfos)
 	}
 }
@@ -513,7 +548,7 @@ func TestObtainLiveryUpdatesCatalogState(t *testing.T) {
 	}
 
 	cancel := performBodyRequest(router, http.MethodPost, "/wrc11/prod/liveries/catalog/obtain", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "id": uploadResp.Data.ID, "obtain": false, "catalog_version": 1, "game_version": "test", "token": viewerToken, "localisation": "CH_S"}), "text/plain", "127.0.0.1:12345")
-	if cancel.Code != http.StatusOK || !strings.Contains(cancel.Body.String(), `"success":true`) || !strings.Contains(cancel.Body.String(), `"cancelled":false`) {
+	if cancel.Code != http.StatusOK || !strings.Contains(cancel.Body.String(), `"success":true`) || !strings.Contains(cancel.Body.String(), `"cancelled":true`) {
 		t.Fatalf("cancel obtain body=%s status=%d", cancel.Body.String(), cancel.Code)
 	}
 	item = viewerCatalog()
@@ -586,8 +621,9 @@ func TestGetVitrineReturnsUploadedRecord(t *testing.T) {
 	if len(item.PlayerIDs) != 1 || item.PlayerIDs[0] != parsedUserID {
 		t.Fatalf("unexpected getVitrine player ids: %+v", item.PlayerIDs)
 	}
-	expectedBase := "https://127.0.0.1/liveries/" + uploadResp.Data.UID
-	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data" || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+	expectedBase := "https://127.0.0.1/LiveryEditor/liveries/" + uploadResp.Data.UID
+	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
+	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
 		t.Fatalf("unexpected getVitrine download infos: %+v", item.DownloadInfos)
 	}
 }
@@ -636,8 +672,9 @@ func TestLiveryDownloadPathsUseRequestHostWithoutDefaultPort(t *testing.T) {
 	if err := json.Unmarshal(upload.Body.Bytes(), &uploadResp); err != nil {
 		t.Fatalf("parse upload response failed: %v body=%s", err, upload.Body.String())
 	}
-	expectedBase := "https://127.0.0.3/liveries/" + uploadResp.Data.UID
-	if uploadResp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data" || uploadResp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" || uploadResp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+	expectedBase := "https://127.0.0.3/LiveryEditor/liveries/" + uploadResp.Data.UID
+	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
+	if uploadResp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || uploadResp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || uploadResp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
 		t.Fatalf("unexpected download paths for host with default port: %+v", uploadResp.Data.Livery.DownloadInfos)
 	}
 }
@@ -1341,6 +1378,7 @@ func newTestServer(t *testing.T) *server {
 		ipAccessGuard: newIPAccessGuard(),
 		whitelist:     store,
 		ghostDir:      filepath.Join(dataDir, defaultGhostDirName),
+		dataDir:       dataDir,
 	}
 }
 
@@ -1734,4 +1772,263 @@ func encodeJWT(t *testing.T, payload map[string]interface{}) string {
 		t.Fatalf("marshal payload failed: %v", err)
 	}
 	return fmt.Sprintf("aaa.%s.bbb", base64.RawURLEncoding.EncodeToString(raw))
+}
+
+func TestUploadStickerStoresMetadataFilesAndDownloadEndpoints(t *testing.T) {
+	srv := newTestServer(t)
+	router := newRouter(srv)
+	token, userID := loginTestUser(t, router, "tester_sticker_upload", "76561198000000310", "player-key-sticker-upload")
+	uploadedUID := ""
+	t.Cleanup(func() {
+		if uploadedUID == "" {
+			return
+		}
+		_ = os.RemoveAll(filepath.Join("data", "stickers", uploadedUID))
+		_ = os.RemoveAll(filepath.Join("..", "..", "data", "stickers", uploadedUID))
+	})
+
+	dataBytes := []byte("sticker-data")
+	thumbnailBytes := []byte("sticker-png")
+	uploadBody := func(stickerID int64, name string) string {
+		return encodeJWT(t, map[string]interface{}{
+			"version":      "v1",
+			"flags":        0,
+			"id":           stickerID,
+			"string_id":    "my_sticker_string_id",
+			"name":         name,
+			"sticker_dlc":  false,
+			"data":         base64.StdEncoding.EncodeToString(dataBytes),
+			"thumbnail":    base64.StdEncoding.EncodeToString(thumbnailBytes),
+			"token":        token,
+			"game_version": "test",
+		})
+	}
+
+	recorder := performBodyRequest(router, http.MethodPost, "/wrc11/prod/stickers/upload", uploadBody(-1, "Test Upload Sticker"), "text/plain", "127.0.0.1:12345")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("stickers/upload status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	assertResponseDateNearNow(t, recorder.Body.String())
+	var resp struct {
+		Status     int    `json:"status"`
+		StatusText string `json:"status_text"`
+		Data       struct {
+			ID            int64  `json:"id"`
+			UID           string `json:"uid"`
+			StickerDLC    bool   `json:"sticker_dlc"`
+			Name          string `json:"name"`
+			CreationDate  string `json:"creation_date"`
+			EditionDate   string `json:"edition_date"`
+			DownloadInfos struct {
+				DownloadToken       string `json:"download_token"`
+				DownloadPathData    string `json:"download_path_data"`
+				DownloadPathThumb   string `json:"download_path_thumbnail"`
+				DownloadPathTexture string `json:"download_path_texture"`
+			} `json:"download_infos"`
+			SharingDate string  `json:"sharing_date"`
+			LikeCount   int     `json:"like_count"`
+			IsLiked     bool    `json:"is_liked"`
+			IsObtained  bool    `json:"is_obtained"`
+			IsOwn       bool    `json:"is_own"`
+			IsShared    bool    `json:"is_shared"`
+			PlayerIDs   []int64 `json:"player_ids"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("parse stickers/upload response failed: %v body=%s", err, recorder.Body.String())
+	}
+	if resp.Status != 0 || resp.StatusText != "Success" {
+		t.Fatalf("unexpected envelope: status=%d status_text=%s body=%s", resp.Status, resp.StatusText, recorder.Body.String())
+	}
+	uid := resp.Data.UID
+	uploadedUID = uid
+	if resp.Data.ID <= 0 || uid == "" || uid != "sticker_"+strconv.FormatInt(resp.Data.ID, 10) {
+		t.Fatalf("unexpected sticker identity: id=%d uid=%q body=%s", resp.Data.ID, uid, recorder.Body.String())
+	}
+	if resp.Data.Name != "Test Upload Sticker" || resp.Data.StickerDLC || resp.Data.CreationDate == "" || resp.Data.EditionDate == "" || resp.Data.SharingDate == "" {
+		t.Fatalf("unexpected sticker payload: %+v", resp.Data)
+	}
+	parsedUserID, err := strconv.ParseInt(userID, 10, 64)
+	if err != nil {
+		t.Fatalf("parse user id failed: %v", err)
+	}
+	if !resp.Data.IsOwn || !resp.Data.IsObtained || resp.Data.IsShared || resp.Data.IsLiked || resp.Data.LikeCount != 0 {
+		t.Fatalf("unexpected sticker flags: %+v", resp.Data)
+	}
+	if len(resp.Data.PlayerIDs) != 1 || resp.Data.PlayerIDs[0] != parsedUserID {
+		t.Fatalf("unexpected player ids: %+v", resp.Data.PlayerIDs)
+	}
+	expectedBase := "https://127.0.0.1/stickers/" + uid
+	if resp.Data.DownloadInfos.DownloadToken != "token_sticker_"+uid ||
+		resp.Data.DownloadInfos.DownloadPathData != expectedBase+"/data" ||
+		resp.Data.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" ||
+		resp.Data.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+		t.Fatalf("unexpected download infos: %+v", resp.Data.DownloadInfos)
+	}
+
+	var dbOwnerID int64
+	var dbStringID, dbName, dataPath, thumbnailPath, texturePath string
+	err = srv.db.QueryRow(`
+SELECT owner_user_id, string_id, name, data_path, thumbnail_path, texture_path
+FROM stickers WHERE uid = ?
+`, uid).Scan(&dbOwnerID, &dbStringID, &dbName, &dataPath, &thumbnailPath, &texturePath)
+	if err != nil {
+		t.Fatalf("query uploaded sticker failed: %v", err)
+	}
+	if dbOwnerID != parsedUserID || dbStringID != "my_sticker_string_id" || dbName != "Test Upload Sticker" {
+		t.Fatalf("unexpected db sticker row owner=%d string_id=%q name=%q", dbOwnerID, dbStringID, dbName)
+	}
+	for _, tc := range []struct {
+		path string
+		want []byte
+	}{
+		{path: dataPath, want: dataBytes},
+		{path: thumbnailPath, want: thumbnailBytes},
+		{path: texturePath, want: dataBytes},
+	} {
+		content, err := os.ReadFile(filepath.FromSlash(tc.path))
+		if err != nil {
+			t.Fatalf("read uploaded file %s failed: %v", tc.path, err)
+		}
+		if string(content) != string(tc.want) {
+			t.Fatalf("unexpected uploaded file %s content: %q", tc.path, string(content))
+		}
+	}
+	for _, tc := range []struct {
+		path        string
+		want        []byte
+		contentType string
+	}{
+		{path: "/stickers/" + uid + "/data", want: dataBytes, contentType: "application/octet-stream"},
+		{path: "/stickers/" + uid + "/thumbnail.png", want: thumbnailBytes, contentType: "image/png"},
+		{path: "/stickers/" + uid + "/texture", want: dataBytes, contentType: "application/octet-stream"},
+	} {
+		download := performBodyRequest(router, http.MethodGet, tc.path, "", "", "127.0.0.1:12345")
+		if download.Code != http.StatusOK {
+			t.Fatalf("download %s status=%d body=%s", tc.path, download.Code, download.Body.String())
+		}
+		if got := download.Header().Get("Content-Type"); got != tc.contentType {
+			t.Fatalf("download %s content-type=%q want %q", tc.path, got, tc.contentType)
+		}
+		if download.Body.String() != string(tc.want) {
+			t.Fatalf("download %s body=%q want %q", tc.path, download.Body.String(), string(tc.want))
+		}
+	}
+
+	catalog := performBodyRequest(router, http.MethodPost, "/wrc11/prod/stickers/catalog/get", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "token": token}), "text/plain", "127.0.0.1:12345")
+	if catalog.Code != http.StatusOK {
+		t.Fatalf("stickers/catalog/get status=%d body=%s", catalog.Code, catalog.Body.String())
+	}
+	if !strings.Contains(catalog.Body.String(), `"stickers":[]`) || !strings.Contains(catalog.Body.String(), `"total":0`) {
+		t.Fatalf("stickers/catalog/get should return empty catalog, body=%s", catalog.Body.String())
+	}
+
+	edition := performBodyRequest(router, http.MethodPost, "/wrc11/prod/stickers/upload", uploadBody(resp.Data.ID, "Test Upload Sticker 2"), "text/plain", "127.0.0.1:12345")
+	if edition.Code != http.StatusOK {
+		t.Fatalf("stickers/upload edition status=%d body=%s", edition.Code, edition.Body.String())
+	}
+	var editionResp struct {
+		Data struct {
+			ID            int64  `json:"id"`
+			UID           string `json:"uid"`
+			Name          string `json:"name"`
+			DownloadInfos struct {
+				DownloadToken string `json:"download_token"`
+			} `json:"download_infos"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(edition.Body.Bytes(), &editionResp); err != nil {
+		t.Fatalf("parse edition response failed: %v body=%s", err, edition.Body.String())
+	}
+	if editionResp.Data.ID != resp.Data.ID || editionResp.Data.UID != uid || editionResp.Data.Name != "Test Upload Sticker 2" {
+		t.Fatalf("unexpected edition response: %+v", editionResp.Data)
+	}
+	if editionResp.Data.DownloadInfos.DownloadToken == "" {
+		t.Fatalf("edition response should keep download token, body=%s", edition.Body.String())
+	}
+	var stickerCount int
+	if err := srv.db.QueryRow(`SELECT COUNT(1) FROM stickers WHERE owner_user_id = ?`, parsedUserID).Scan(&stickerCount); err != nil {
+		t.Fatalf("count stickers failed: %v", err)
+	}
+	if stickerCount != 1 {
+		t.Fatalf("expected edition upload to keep single row, got %d", stickerCount)
+	}
+
+	missingName := performBodyRequest(router, http.MethodPost, "/wrc11/prod/stickers/upload", encodeJWT(t, map[string]interface{}{"version": "v1", "flags": 0, "id": -1, "name": "", "data": base64.StdEncoding.EncodeToString(dataBytes), "token": token}), "text/plain", "127.0.0.1:12345")
+	if missingName.Code != http.StatusOK {
+		t.Fatalf("stickers/upload missing name status=%d body=%s", missingName.Code, missingName.Body.String())
+	}
+	if !strings.Contains(missingName.Body.String(), `"status":1`) {
+		t.Fatalf("expected failure envelope for missing name, body=%s", missingName.Body.String())
+	}
+}
+
+func TestGetLiveriesFiltersByShapeAndTab(t *testing.T) {
+	srv := newTestServer(t)
+	router := newRouter(srv)
+	t.Cleanup(func() {
+		_ = os.RemoveAll(filepath.Join("data", "liveries", "shape_8"))
+		_ = os.RemoveAll(filepath.Join("data", "liveries", "shape_9"))
+		_ = os.RemoveAll(filepath.Join("..", "..", "data", "liveries", "shape_8"))
+		_ = os.RemoveAll(filepath.Join("..", "..", "data", "liveries", "shape_9"))
+	})
+	token, _ := loginTestUser(t, router, "tester_livery_filter", "76561198000000212", "player-key-livery-filter")
+
+	upload := func(shape int, name string) {
+		body := encodeJWT(t, map[string]interface{}{
+			"version":                "v1",
+			"flags":                  0,
+			"livery_index":           0,
+			"livery_shape":           shape,
+			"livery_name":            name,
+			"sticker_dlc":            false,
+			"encoded_data":           base64.StdEncoding.EncodeToString([]byte("filter-data-" + name)),
+			"encoded_data_thumbnail": base64.StdEncoding.EncodeToString([]byte("filter-thumb-" + name)),
+			"parts_count":            0,
+			"encoded_data_livery":    base64.StdEncoding.EncodeToString([]byte("filter-texture-" + name)),
+			"token":                  token,
+		})
+		rec := performBodyRequest(router, http.MethodPost, "/wrc11/prod/liveries/uploadLivery", body, "text/plain", "127.0.0.1:12345")
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"success":true`) {
+			t.Fatalf("upload shape=%d status=%d body=%s", shape, rec.Code, rec.Body.String())
+		}
+	}
+	upload(8, "ShapeEight")
+	upload(9, "ShapeNine")
+
+	query := func(shape int, tab int, extra map[string]interface{}) []liveryItem {
+		payload := map[string]interface{}{
+			"version": "v1", "flags": 0, "token": token,
+			"shape": shape, "offset": 0, "limit": -1, "tab": tab, "search_filter": 5,
+		}
+		for k, v := range extra {
+			payload[k] = v
+		}
+		rec := performBodyRequest(router, http.MethodPost, "/wrc11/prod/liveries/catalog/getLiveries", encodeJWT(t, payload), "text/plain", "127.0.0.1:12345")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("getLiveries status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			Data struct {
+				Liveries []liveryItem `json:"liveries"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("parse response failed: %v body=%s", err, rec.Body.String())
+		}
+		return resp.Data.Liveries
+	}
+
+	onlyShape9 := query(9, 1, nil)
+	if len(onlyShape9) != 1 || onlyShape9[0].Shape != 9 || onlyShape9[0].Name != "ShapeNine" {
+		t.Fatalf("shape filter failed: %+v", onlyShape9)
+	}
+	allMine := query(-1, 1, nil)
+	if len(allMine) != 2 {
+		t.Fatalf("tab=1 should return both owned liveries, got %d", len(allMine))
+	}
+	limited := query(-1, 1, map[string]interface{}{"limit": 1, "offset": 0})
+	if len(limited) != 1 {
+		t.Fatalf("limit should cap result, got %d", len(limited))
+	}
 }

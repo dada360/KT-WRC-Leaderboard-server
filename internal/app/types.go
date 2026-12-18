@@ -13,6 +13,12 @@ type server struct {
 	ipAccessGuard *ipAccessGuard
 	whitelist     *whitelistStore
 	ghostDir      string
+	// dataDir 是 DATA_DIR，涂装/贴纸等二进制资源都落在该目录下。
+	dataDir string
+	// adminAllow 是管理面板额外放行的来源（ADMIN_ALLOW），留空=仅本机。
+	adminAllow adminAccessList
+	// rotationMu 保护日赛轮换的并发执行（后台循环 / 面板手动换图 / 启动检查）。
+	rotationMu sync.Mutex
 }
 
 type sessionStore struct {
@@ -134,6 +140,19 @@ type tokenOnlyRequest struct {
 	Token   string `json:"token"`
 }
 
+// getLiveriesRequest 对应 catalog/getLiveries 请求体（JWT payload）。
+// 客户端按 shape 过滤车辆对应的涂装（<0 表示不限），limit<=0 表示不分页拉全量。
+type getLiveriesRequest struct {
+	Version      string `json:"version"`
+	Flags        int    `json:"flags"`
+	Token        string `json:"token"`
+	Shape        *int   `json:"shape"`
+	Offset       int    `json:"offset"`
+	Limit        int    `json:"limit"`
+	Tab          *int   `json:"tab"`
+	SearchFilter *int   `json:"search_filter"`
+}
+
 type getPlayerRequest struct {
 	Version             string `json:"version"`
 	Flags               int    `json:"flags"`
@@ -144,6 +163,20 @@ type getPlayerRequest struct {
 	CurrentPlayerStatus int    `json:"current_player_status"`
 	CurrentTeamUID      string `json:"current_team_uid"`
 	CrossplayEnabled    bool   `json:"crossplay_enabled"`
+	Token               string `json:"token"`
+	Localisation        string `json:"localisation"`
+}
+
+type getAnotherPlayerDriverCardRequest struct {
+	Version             string `json:"version"`
+	Flags               int    `json:"flags"`
+	AvatarID            int    `json:"avatar_id"`
+	BackgroundID        int    `json:"background_id"`
+	TitleID             int    `json:"title_id"`
+	XPValue             int    `json:"xp_value"`
+	CurrentPlayerStatus int    `json:"current_player_status"`
+	CurrentTeamUID      string `json:"current_team_uid"`
+	PlayerUID           string `json:"player_uid"`
 	Token               string `json:"token"`
 	Localisation        string `json:"localisation"`
 }
@@ -344,6 +377,21 @@ type uploadLiveryRequest struct {
 	Localisation         string `json:"localisation"`
 }
 
+type uploadStickerRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	ID             int64  `json:"id"`
+	StringID       string `json:"string_id"`
+	Name           string `json:"name"`
+	StickerDLC     bool   `json:"sticker_dlc"`
+	Data           string `json:"data"`
+	Thumbnail      string `json:"thumbnail"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
 type getNextAvailableStorageIndexRequest struct {
 	Version        string `json:"version"`
 	Flags          int    `json:"flags"`
@@ -351,5 +399,123 @@ type getNextAvailableStorageIndexRequest struct {
 	LiveryShape    int    `json:"livery_shape"`
 	CatalogVersion int    `json:"catalog_version"`
 	GameVersion    string `json:"game_version"`
+	Localisation   string `json:"localisation"`
+}
+
+type getMyLiveriesRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	Token          string `json:"token"`
+	LiveryShape    int    `json:"livery_shape"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Localisation   string `json:"localisation"`
+}
+
+// downloadLiveryRequest 兼容 downloadLivery / downloadLiveryEditionData 的多种定位字段：
+// 客户端可能按 id、uid 或 (livery_shape, livery_index) 指定目标涂装。
+type downloadLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	ID             int64  `json:"id"`
+	LiveryID       int64  `json:"livery_id"`
+	UID            string `json:"uid"`
+	LiveryShape    int    `json:"livery_shape"`
+	LiveryIndex    int    `json:"livery_index"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+// uploadLiveryPartRequest 兼容分片上传请求；当前只能确定响应字段 upload_ok/part_id/is_last，
+// 请求字段按常见命名做宽松解析，避免未知字段导致整包解码失败。
+type uploadLiveryPartRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	ID             int64  `json:"id"`
+	LiveryID       int64  `json:"livery_id"`
+	UID            string `json:"uid"`
+	LiveryShape    int    `json:"livery_shape"`
+	LiveryIndex    int    `json:"livery_index"`
+	PartID         int    `json:"part_id"`
+	PartIndex      int    `json:"part_index"`
+	IsLast         bool   `json:"is_last"`
+	EncodedData    string `json:"encoded_data"`
+	Data           string `json:"data"`
+	PartData       string `json:"part_data"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type renameLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	LiveryShape    int    `json:"livery_shape"`
+	LiveryIndex    int    `json:"livery_index"`
+	LiveryNewName  string `json:"livery_new_name"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type deleteLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	LiveryShape    int    `json:"livery_shape"`
+	LiveryIndex    int    `json:"livery_index"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type duplicateLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	LiveryIndex    int    `json:"livery_index"`
+	LiveryShape    int    `json:"livery_shape"`
+	LiveryName     string `json:"livery_name"`
+	LiveryRefIndex int    `json:"livery_ref_index"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type shareLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	ID             int64  `json:"id"`
+	UID            string `json:"uid"`
+	Name           string `json:"name"`
+	Share          bool   `json:"share"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type likeLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	ID             int64  `json:"id"`
+	Like           bool   `json:"like"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
+	Localisation   string `json:"localisation"`
+}
+
+type stealLiveryRequest struct {
+	Version        string `json:"version"`
+	Flags          int    `json:"flags"`
+	LiveryID       int64  `json:"livery_id"`
+	CatalogVersion int    `json:"catalog_version"`
+	GameVersion    string `json:"game_version"`
+	Token          string `json:"token"`
 	Localisation   string `json:"localisation"`
 }

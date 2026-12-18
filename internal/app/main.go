@@ -62,6 +62,10 @@ func Run() {
 	}
 
 	whitelistStore := newWhitelistStore()
+	adminAllow, err := parseAdminAccess(infra.GetEnv("ADMIN_ALLOW", ""))
+	if err != nil {
+		log.Fatalf("ADMIN_ALLOW 配置有误: %v", err)
+	}
 	srv := &server{
 		db:            db,
 		redis:         redisClient,
@@ -69,11 +73,24 @@ func Run() {
 		ipAccessGuard: newIPAccessGuard(),
 		whitelist:     whitelistStore,
 		ghostDir:      ghostDir,
+		dataDir:       dataDir,
+		adminAllow:    adminAllow,
 	}
+	log.Printf("管理面板来源: %s", adminAllow.describe())
 
 	if err := whitelistStore.Reload(db, redisClient); err != nil {
 		log.Printf("load whitelist failed: %v", err)
 	}
+	// 普通排行榜回放只保留前 N 名：启动时清理历史遗留的超额文件。
+	srv.pruneAllRankingGhosts()
+
+	// 启动时补齐当天日赛轮换，并开启后台按天换图。
+	if changed, err := srv.ensureDailyRotation(); err != nil {
+		log.Printf("daily rotation init failed: %v", err)
+	} else if changed > 0 {
+		log.Printf("daily rotation initialized: %d slot(s) rotated", changed)
+	}
+	go srv.startDailyRotationLoop()
 
 	router := newRouter(srv)
 	httpServer := &http.Server{

@@ -1,0 +1,123 @@
+https://ktos.kylotonn.com/wrc11/prod/stickers/upload  是上传贴花的接口,data是游戏真正使用的数据
+
+{
+  "version": "v1",
+  "flags": 0,
+  "thumbnail": "png转换成base64",
+  "data": "CwAAAE15U3RpY2tlcl8wEgAAADB4Q0ZFNzAwNkExMkYxQ0MyMAEAAAAMAAAATTFfU0hBUEVfMDAzBQAAAEJsYW5jAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAAAAAFAAAADIwMjYtMDUtMjRUMTI6NDA6MDBaFAAAADIwMjYtMDUtMjRUMTI6NDA6MDBaADgEAAAAAAAAtAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "id": -1,
+  "string_id": "",
+  "name": "MySticker_0",(这是贴图名称)
+  "sticker_dlc": false,
+  "catalog_version": 2,
+  "game_version": "1.5.26.0",
+  "token": "ce2495582a4c84789762a654674d22284ea2bca0de63b41d75f0ff970ab861e7",
+  "localisation": "CH_S"
+}
+
+返回
+{
+    "status": 0,
+    "status_text": "Success",
+    "data": {
+        "success": true,
+        "error_code": 0,
+        "id": 123,
+        "uid": "sticker-uid-string"
+    }
+}
+
+
+
+
+https://ktos.kylotonn.com/wrc11/prod/liveries/getNextAvailableStorageIndex
+这是上传涂装时访问的接口，从接口名称来看是获取一个存储的id
+下面是提交数据
+{
+  "version": "v1",
+  "flags": 0,
+  "token": "登陆返回的token",
+  "livery_shape": 3,
+  "catalog_version": 2,
+  "game_version": "1.5.26.0",
+  "localisation": "CH_S"
+}
+返回:
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": {
+    "livery_index": 5  // 整数，-1 表示无可用存储位置
+  }
+}
+
+
+https://ktos.kylotonn.com/wrc11/prod/liveries/uploadLivery
+
+{
+  "version": "v1",
+  "flags": 0,
+  "livery_index": 1,(这里是访问getNextAvailableStorageIndex拿到的id)
+  "livery_shape": 3,(这里应该是车辆的id)
+  "livery_name": "21233",(涂装名称)
+  "sticker_dlc": false,
+  "encoded_data": "MyIRAAMAAAAAAAAAAwAAAAIAAAAAAAAAAAAAAAIAAAAEAAAABgAAAEN5YW5fMgYAAABDeWFuXzIEAAAABgAAAEN5YW5fMgYAAABDeWFuXzJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVEgAAAAAAAAAA",
+  "encoded_data_thumbnail":"",
+"parts_count":0,
+"encoded_data_livery":"",
+   "catalog_version": 2,
+  "game_version": "1.5.26.0",
+  "token": "50e0ac957456968511dcc2c0d2ff0ddc473799fd45ce51be2e67f444fb4913f3",
+  "localisation": "CH_S"
+}
+
+
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "data": {
+    "success": true,
+    "error_code": 0,
+    "id": 12345,
+    "uid": "xxxx-xxxx-xxxx",
+    "content_type": 1,
+    "cancelled": false,
+    "livery": {
+      "id": 12345,
+      "shape": 1,
+      "sticker_dlc": false,
+      "name": "My Livery",
+      "creation_date": 1672531200,
+      "edition_date": 1672531200,
+      "index": 0,
+      "obtained": true,
+      "parts_count": 5,
+      "download_infos": {
+        "download_token": "token_abc",
+        "download_path_data": "/path/data",
+        "download_path_thumbnail": "/path/thumb",
+        "download_path_texture": "/path/tex"
+      }
+    }
+  }
+}
+id	int	12	✓	涂装ID
+shape	int	904	✓	涂装形状
+sticker_dlc	bool	344	✓	贴纸DLC标志
+name	string	352	✓	涂装名称
+creation_date	timestamp	400	✓	创建日期
+edition_date	timestamp	436	✓	编辑日期
+index	int	912	✓	存储索引
+obtained	bool	8	✗	是否已获得
+parts_count	int	1056	✗	部件数量
+download_infos	object	—	✗	下载信息
+
+JSON 字段	类型	偏移	说明
+download_token	string	520/776/984	下载令牌
+download_path_data	string	744	数据下载路径
+download_path_thumbnail	string	488	缩略图路径
+download_path_texture	string	952	纹理路径
+

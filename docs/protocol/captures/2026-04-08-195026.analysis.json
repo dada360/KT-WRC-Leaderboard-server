@@ -1,0 +1,176 @@
+{
+  "source_file": "2026-04-08-195026.har",
+  "entry_count": 1,
+  "entries": [
+    {
+      "index": 1,
+      "startedDateTime": "2026-04-08T19:48:50.5045036+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/social/getAnotherPlayerDriverCard",
+        "headers": [
+          {
+            "name": "Connection",
+            "value": "Keep-Alive"
+          },
+          {
+            "name": "User-Agent",
+            "value": "PlayAll-WIN32"
+          },
+          {
+            "name": "Content-Length",
+            "value": "699"
+          },
+          {
+            "name": "Host",
+            "value": "ktos.kylotonn.com"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "avatar_id": -1,
+              "background_id": 125,
+              "title_id": 48,
+              "xp_value": 121620,
+              "current_player_status": 2,
+              "current_team_uid": "",
+              "player_uid": "f815782e-ee34-45f5-902d-b6a68eee7832",
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA4VDExOjQ2OjU1LjkyMjk0MjgwOFoifQ.LaJS6ytwoWaskEpUVofDgB43hHrZQTzH5RZPEEvbzaA",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-08T11:46:55.922942808Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "name": "Content-Length",
+            "value": "1615"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain"
+          },
+          {
+            "name": "Date",
+            "value": "Wed, 08 Apr 2026 11:48:55 GMT"
+          },
+          {
+            "name": "Server",
+            "value": "nginx/1.10.3"
+          },
+          {
+            "name": "Server",
+            "value": "WattToolkit"
+          },
+          {
+            "name": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775648935,
+          "data": {
+            "player": {
+              "player_dc": {
+                "player_ids": {
+                  "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+                  "nickname": "理塘纯真",
+                  "platform": "Steam",
+                  "platform_user_id": "76561198148734749",
+                  "generic_id": 540612
+                },
+                "player_team_dc": {
+                  "team_small_dc": {
+                    "uid": "",
+                    "team_name": "",
+                    "owner_platform": "",
+                    "owner_platform_user_id": "",
+                    "current_league_team_group": -1,
+                    "current_league_team_league": -1,
+                    "current_league_team_division": -1,
+                    "private": false,
+                    "avatar_id": -1,
+                    "background_id": 0,
+                    "title1_id": 0,
+                    "title2_id": 1
+                  },
+                  "player_status": 2
+                },
+                "avatar_id": -1,
+                "background_id": 125,
+                "title_id": 48,
+                "xp_value": 121620,
+                "current_league_solo_group": 3767,
+                "current_league_solo_league": 4,
+                "current_league_solo_division": 1
+              },
+              "status_code": 0,
+              "last_period_league_solo_group_rank": 2590841,
+              "last_period_league_solo_group_size": 2820698,
+              "last_period_league_team_group_rank": -1,
+              "last_period_league_team_group_size": 0
+            },
+            "other_player_dc": {
+              "player_ids": {
+                "user_id": "f815782e-ee34-45f5-902d-b6a68eee7832",
+                "nickname": "Martin-Dobrus2",
+                "platform": "PS4",
+                "platform_user_id": "3792369421139372921",
+                "generic_id": 754032
+              },
+              "player_team_dc": {
+                "team_small_dc": {
+                  "uid": "team27029",
+                  "team_name": "wrc tym",
+                  "owner_platform": "PS4",
+                  "owner_platform_user_id": "3792369421139372921",
+                  "current_league_team_group": 3926,
+                  "current_league_team_league": 5,
+                  "current_league_team_division": 3,
+                  "private": true,
+                  "avatar_id": 2,
+                  "background_id": 65,
+                  "title1_id": 9,
+                  "title2_id": 10
+                },
+                "player_status": 0
+              },
+              "avatar_id": 2,
+              "background_id": 144,
+              "title_id": 93,
+              "xp_value": 204940,
+              "current_league_solo_group": 3767,
+              "current_league_solo_league": 4,
+              "current_league_solo_division": 1
+            },
+            "social_error_code": 0
+          }
+        }
+      }
+    }
+  ]
+}

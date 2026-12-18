@@ -1,0 +1,1474 @@
+{
+  "source_file": "2026-04-07-104405.har",
+  "entry_count": 7,
+  "entries": [
+    {
+      "index": 1,
+      "startedDateTime": "2026-04-07T10:39:01.0292032+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/leagues/GetTriesSpecialsScores",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "497",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "event_uid": "lw38532",
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:39:00 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "84",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529540,
+          "data": {
+            "tries": [
+              {
+                "specials": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "index": 2,
+      "startedDateTime": "2026-04-07T10:39:01.2827833+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/startPlayerTry",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "528",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "challenge_uid": "lw38532",
+              "is_warmup": false,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:39:00 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "122",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529540,
+          "data": {
+            "challenge_uid": "lw38532",
+            "remaining_tries": 3,
+            "is_warmup": false
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "startedDateTime": "2026-04-07T10:39:01.5910317+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/users/retrieveUserData",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "559",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "retrieved_user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "data_root": "lw38532_carState"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:39:00 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "327",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529540,
+          "data": {
+            "download_path": "https://f002.backblazeb2.com/file/ktos-bucket/projects/wrc11/prod/lw38532_carState/455339c8-5f26-4fbc-8f49-38a69428a346",
+            "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld"
+          }
+        }
+      }
+    },
+    {
+      "index": 4,
+      "startedDateTime": "2026-04-07T10:40:13.3428830+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/startSpecial",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "525",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "challenge_uid": "lw38532",
+              "special_idx": 0,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:40:12 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "61",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529612,
+          "data": null
+        }
+      }
+    },
+    {
+      "index": 5,
+      "startedDateTime": "2026-04-07T10:42:51.3037507+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/finishSpecialNotice",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "783",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "avatar_id": -1,
+              "background_id": 125,
+              "title_id": 48,
+              "xp_value": 107410,
+              "current_player_status": 2,
+              "current_team_uid": "",
+              "special_idx": 0,
+              "score": 132878,
+              "challenge_uid": "lw38532",
+              "leaderboard_table_id": "lw38532_d0_s1",
+              "is_dnf": false,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:42:50 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "61",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529770,
+          "data": null
+        }
+      }
+    },
+    {
+      "index": 6,
+      "startedDateTime": "2026-04-07T10:43:12.0658200+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/getAllChallenges",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "500",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "localisation": "CH_S",
+              "has_league_patch": true
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:43:11 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "chunked",
+            "name": "Transfer-Encoding"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529791,
+          "data": [
+            {
+              "uid": "ltd38548",
+              "id": 38548,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.712166Z",
+              "date_end": "2026-04-07T04:59:00.712166Z",
+              "date_show_start": "2026-04-06T05:59:00.712166Z",
+              "date_show_end": "2026-04-07T04:59:00.712166Z",
+              "specials": [
+                {
+                  "rally": "Rally_11",
+                  "ss": 4,
+                  "day": 0,
+                  "index_in_day": 0,
+                  "time_of_day": 0,
+                  "weather": 101,
+                  "leaderboard_table_id": "ltd38548_global_table"
+                }
+              ],
+              "can_change_team": false,
+              "team": 21,
+              "team_category": 1,
+              "event_type": 11,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "ltd38548_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 0,
+              "nb_tries_finished": 0,
+              "current_special_idx": 0,
+              "specials_seed": 0
+            },
+            {
+              "uid": "ltd38549",
+              "id": 38549,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.712166Z",
+              "date_end": "2026-04-07T04:59:00.712166Z",
+              "date_show_start": "2026-04-06T05:59:00.712166Z",
+              "date_show_end": "2026-04-07T04:59:00.712166Z",
+              "specials": [
+                {
+                  "rally": "Rally_20",
+                  "ss": 4,
+                  "day": 0,
+                  "index_in_day": 0,
+                  "time_of_day": 1,
+                  "weather": 0,
+                  "leaderboard_table_id": "ltd38549_global_table"
+                }
+              ],
+              "can_change_team": false,
+              "team": 0,
+              "team_category": 0,
+              "event_type": 11,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "ltd38549_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 0,
+              "nb_tries_finished": 0,
+              "current_special_idx": 0,
+              "specials_seed": 0
+            },
+            {
+              "uid": "ld38534",
+              "id": 38534,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.612853Z",
+              "date_end": "2026-04-07T04:59:00.612853Z",
+              "date_show_start": "2026-04-06T05:59:00.612853Z",
+              "date_show_end": "2026-04-07T04:59:00.612853Z",
+              "specials": [
+                {
+                  "rally": "Rally_14",
+                  "ss": 4,
+                  "day": 0,
+                  "index_in_day": 0,
+                  "time_of_day": 3,
+                  "weather": 0,
+                  "leaderboard_table_id": "ld38534_global_table"
+                }
+              ],
+              "can_change_team": false,
+              "team": 89,
+              "team_category": 4,
+              "event_type": 8,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "ld38534_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 3,
+              "nb_tries_finished": 3,
+              "current_special_idx": 0,
+              "specials_seed": 0
+            },
+            {
+              "uid": "ld38535",
+              "id": 38535,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.612853Z",
+              "date_end": "2026-04-07T04:59:00.612853Z",
+              "date_show_start": "2026-04-06T05:59:00.612853Z",
+              "date_show_end": "2026-04-07T04:59:00.612853Z",
+              "specials": [
+                {
+                  "rally": "Rally_03",
+                  "ss": 2,
+                  "day": 0,
+                  "index_in_day": 0,
+                  "time_of_day": 1,
+                  "weather": 3,
+                  "leaderboard_table_id": "ld38535_global_table"
+                }
+              ],
+              "can_change_team": false,
+              "team": 82,
+              "team_category": 3,
+              "event_type": 8,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "ld38535_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 3,
+              "nb_tries_finished": 3,
+              "current_special_idx": 0,
+              "specials_seed": 0
+            },
+            {
+              "uid": "lw38532",
+              "id": 38532,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.338031Z",
+              "date_end": "2026-04-13T04:59:00.338031Z",
+              "date_show_start": "2026-04-06T05:59:00.338031Z",
+              "date_show_end": "2026-04-13T04:59:00.338031Z",
+              "specials": [
+                {
+                  "rally": "Rally_05",
+                  "ss": 7,
+                  "day": 0,
+                  "index_in_day": 1,
+                  "time_of_day": 0,
+                  "weather": 1081,
+                  "leaderboard_table_id": "lw38532_d0_s1"
+                },
+                {
+                  "rally": "Rally_05",
+                  "ss": 1,
+                  "day": 0,
+                  "index_in_day": 2,
+                  "time_of_day": 2,
+                  "weather": 4,
+                  "leaderboard_table_id": "lw38532_d0_s2"
+                },
+                {
+                  "rally": "Rally_05",
+                  "ss": 2,
+                  "day": 0,
+                  "index_in_day": 3,
+                  "time_of_day": 3,
+                  "weather": 1,
+                  "leaderboard_table_id": "lw38532_d0_s3"
+                },
+                {
+                  "rally": "Rally_05",
+                  "ss": 4,
+                  "day": 1,
+                  "index_in_day": 0,
+                  "time_of_day": 0,
+                  "weather": 0,
+                  "leaderboard_table_id": "lw38532_d1_s0"
+                },
+                {
+                  "rally": "Rally_05",
+                  "ss": 5,
+                  "day": 2,
+                  "index_in_day": 0,
+                  "time_of_day": 1,
+                  "weather": 1,
+                  "leaderboard_table_id": "lw38532_d2_s0"
+                },
+                {
+                  "rally": "Rally_05",
+                  "ss": 3,
+                  "day": 3,
+                  "index_in_day": 0,
+                  "time_of_day": 0,
+                  "weather": 1,
+                  "leaderboard_table_id": "lw38532_d3_s0"
+                }
+              ],
+              "can_change_team": false,
+              "team": 6,
+              "team_category": 0,
+              "event_type": 9,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "lw38532_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 1,
+              "nb_tries_finished": 0,
+              "current_special_idx": 1,
+              "specials_seed": 0
+            },
+            {
+              "uid": "ltw38533",
+              "id": 38533,
+              "title": "zrzerzeezz",
+              "description": "zrezrezzr",
+              "OptionalName": "",
+              "title_id": 1,
+              "description_id": 2,
+              "date_start": "2026-04-06T05:59:00.060961Z",
+              "date_end": "2026-04-13T04:59:00.060961Z",
+              "date_show_start": "2026-04-06T05:59:00.060961Z",
+              "date_show_end": "2026-04-13T04:59:00.060961Z",
+              "specials": [
+                {
+                  "rally": "Rally_14",
+                  "ss": 6,
+                  "day": 0,
+                  "index_in_day": 1,
+                  "time_of_day": 2,
+                  "weather": 5,
+                  "leaderboard_table_id": "ltw38533_d0_s1"
+                },
+                {
+                  "rally": "Rally_14",
+                  "ss": 7,
+                  "day": 1,
+                  "index_in_day": 0,
+                  "time_of_day": 0,
+                  "weather": 1080,
+                  "leaderboard_table_id": "ltw38533_d1_s0"
+                },
+                {
+                  "rally": "Rally_14",
+                  "ss": 5,
+                  "day": 2,
+                  "index_in_day": 0,
+                  "time_of_day": 0,
+                  "weather": 0,
+                  "leaderboard_table_id": "ltw38533_d2_s0"
+                },
+                {
+                  "rally": "Rally_14",
+                  "ss": 2,
+                  "day": 3,
+                  "index_in_day": 0,
+                  "time_of_day": 1,
+                  "weather": 0,
+                  "leaderboard_table_id": "ltw38533_d3_s0"
+                }
+              ],
+              "can_change_team": false,
+              "team": 5,
+              "team_category": 0,
+              "event_type": 12,
+              "is_challenge_active": true,
+              "platform_filter": 2147483647,
+              "leaderboard_table_id": "ltw38533_global_table",
+              "top_score": -1,
+              "platformTopScores": null,
+              "download_images": [
+                {
+                  "download_link": "",
+                  "data_slot": 0,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 1,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 2,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 3,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 4,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 5,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 6,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 7,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 8,
+                  "DownloadedImage": ""
+                },
+                {
+                  "download_link": "",
+                  "data_slot": 9,
+                  "DownloadedImage": ""
+                }
+              ],
+              "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld",
+              "damage_settings": {
+                "bodywork": 100,
+                "brakes_FL": 100,
+                "brakes_FR": 100,
+                "brakes_RL": 100,
+                "brakes_RR": 100,
+                "engine": 100,
+                "gearbox": 100,
+                "steering_FL": 100,
+                "steering_FR": 100,
+                "suspension_FL": 100,
+                "suspension_FR": 100,
+                "suspension_RL": 100,
+                "suspension_RR": 100,
+                "turbo": 100,
+                "tyres_FL": 100,
+                "tyres_FR": 100,
+                "tyres_RL": 100,
+                "tyres_RR": 100
+              },
+              "uses_settings": false,
+              "PlatformsAvailable": null,
+              "TeamsMaxCountedPlayers": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsSeasonId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "TeamsEventId": {
+                "Int32": 0,
+                "Valid": false
+              },
+              "nb_tries": 0,
+              "nb_tries_finished": 0,
+              "current_special_idx": 0,
+              "specials_seed": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "index": 7,
+      "startedDateTime": "2026-04-07T10:43:13.1584862+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/users/retrieveUserData",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "559",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDAyOjM0OjQyLjgzODA1NzI0NFoifQ.fW3blIL3J6TprRaLhRiPRLiPcTPSvSbZF51Xmqztdtg",
+              "retrieved_user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "data_root": "lw38532_carState"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T02:34:42.838057244Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 02:43:12 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "327",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775529792,
+          "data": {
+            "download_path": "https://f002.backblazeb2.com/file/ktos-bucket/projects/wrc11/prod/lw38532_carState/455339c8-5f26-4fbc-8f49-38a69428a346",
+            "download_token": "3_20260406204437_bc0889990728478b6be20a20_d7d9f40b16533e51a420911334d0182249a507ad_002_20260407204437_0020_dnld"
+          }
+        }
+      }
+    }
+  ]
+}

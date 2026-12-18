@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"compress/gzip"
 	"html/template"
 	"net/http"
 	"strings"
@@ -28,6 +29,13 @@ var adminWhitelistPage = template.Must(template.New("admin-whitelist").Parse(`<!
 </head>
 <body>
   <h1>IP 白名单管理</h1>
+  <div style="margin-bottom:14px; font-size:13px;">
+    <a href="/admin/rotation" style="color:#7dc3ff; text-decoration:none;">日赛轮换</a>
+    <span style="margin:0 10px; color:#8fa8bf;">|</span>
+    <a href="/admin/daily-challenges" style="color:#7dc3ff; text-decoration:none;">日赛手动配置</a>
+    <span style="margin:0 10px; color:#8fa8bf;">|</span>
+    <a href="/admin/liveries" style="color:#7dc3ff; text-decoration:none;">涂装编辑器</a>
+  </div>
   {{if .Message}}<div class="msg">{{.Message}}</div>{{end}}
   <div class="panel">
     <form method="post" action="/admin/ip-whitelist">
@@ -125,6 +133,14 @@ var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenge
 </head>
 <body>
   <h1>日赛配置</h1>
+  <div style="margin-bottom:14px; font-size:13px; color:#8fa8bf;">
+    <a href="/admin/rotation" style="color:#7dc3ff; text-decoration:none;">日赛轮换</a>
+    <span style="margin:0 10px;">|</span>
+    <a href="/admin/ip-whitelist" style="color:#7dc3ff; text-decoration:none;">IP 白名单</a>
+    <span style="margin:0 10px;">|</span>
+    <a href="/admin/liveries" style="color:#7dc3ff; text-decoration:none;">涂装编辑器</a>
+    <span style="margin-left:14px;">手动保存地图会同步当天的轮换记录；下次 0 点自动换图仍会生效。</span>
+  </div>
   
   <div id="page-message" class="msg">{{.Message}}</div>
   <div class="panel">
@@ -374,7 +390,40 @@ func renderHTMLTemplate(c *gin.Context, tmpl *template.Template, data interface{
 		c.String(http.StatusInternalServerError, "template error: %v", err)
 		return
 	}
-	c.Data(http.StatusOK, "text/html; charset=utf-8", out.Bytes())
+	body := out.Bytes()
+	// 管理页 HTML 动辄上百 KB（每条涂装一整张表单），远端访问时纯文本传输是主要耗时，
+	// 这里按客户端支持直接 gzip（实测 141KB → 10.6KB）。
+	if acceptsGzip(c.Request) {
+		var gz bytes.Buffer
+		zw, _ := gzip.NewWriterLevel(&gz, gzip.BestSpeed)
+		_, _ = zw.Write(body)
+		_ = zw.Close()
+		if gz.Len() < len(body) {
+			c.Header("Content-Encoding", "gzip")
+			c.Header("Vary", "Accept-Encoding")
+			c.Data(http.StatusOK, "text/html; charset=utf-8", gz.Bytes())
+			return
+		}
+	}
+	c.Header("Vary", "Accept-Encoding")
+	c.Data(http.StatusOK, "text/html; charset=utf-8", body)
+}
+
+// acceptsGzip 粗略判断客户端是否接受 gzip（浏览器都带 Accept-Encoding: gzip）。
+func acceptsGzip(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		token := strings.TrimSpace(part)
+		if i := strings.Index(token, ";"); i >= 0 {
+			token = strings.TrimSpace(token[:i])
+		}
+		if strings.EqualFold(token, "gzip") {
+			return true
+		}
+	}
+	return false
 }
 
 func wantsJSON(c *gin.Context) bool {

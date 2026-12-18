@@ -21,14 +21,16 @@ data/
 # 编译产物
 *.exe
 *.dll
+dist/
+
+# 运行时临时文件
+log/
+__pycache__/
+*.pyc
+.workbuddy/
 
 # Claude Code 本地配置
 .claude/settings.local.json
-
-# 抓包信息与非正式文档
-抓包信息/
-getAllChallenges接口详细说明.md
-liveries_flow_design.md
 
 # IP 白名单配置
 ip_whitelist.txt

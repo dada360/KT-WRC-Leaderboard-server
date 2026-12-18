@@ -4,7 +4,7 @@ import "time"
 
 const (
 	//defaultAddr         = ":28067"
-	defaultAddr         = ":28067"
+	defaultAddr         = ":443"
 	defaultTokenTTL     = 24 * time.Hour
 	defaultTokenMaxAge  = 86400
 	defaultWhitelist    = "ip_whitelist.txt"

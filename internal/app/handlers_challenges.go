@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,7 +25,8 @@ func (s *server) handleGetAllChallenges(c *gin.Context) {
 		return
 	}
 	c.Set(ctxNickname, dbUser.Nickname)
-	startAt, endAt := currentSeasonWindowUTC()
+	// 日赛按本地自然日 0 点切换，窗口与轮换周期保持一致。
+	startAt, endAt := dailyRotationWindow(time.Now())
 	startAtText := formatUTC(startAt)
 	endAtText := formatUTC(endAt)
 	items, err := loadDailyChallengesWithCache(s.db, s.redis)

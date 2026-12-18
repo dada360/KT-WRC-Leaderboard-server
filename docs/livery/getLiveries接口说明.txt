@@ -1,0 +1,180 @@
+https://ktos.kylotonn.com/wrc11/prod/liveries/catalog/getLiveries
+
+这是获取在线目录中涂装和贴花列表的接口。
+
+本文件基于 IDA MCP 对客户端解析函数的反向分析，不再使用猜测的 items 结构。
+
+MCP 验证结论：
+- 通用响应外层由 sub_140C086A0 解析。
+- getLiveries 业务数据由 sub_14059AE80 解析。
+- sub_14059AE80 明确读取字段 liveries、stickers、total。
+- 未发现 getLiveries 业务 parser 读取 items 字段。
+- items 结构不是该客户端 getLiveries parser 直接接受的业务结构。
+
+请求方法：POST
+
+请求数据（根据同类接口推断）：
+{
+  "version": "v1",
+  "flags": 0,
+  "token": "登录返回的token",
+  "catalog_version": 2,
+  "game_version": "1.5.26.0",
+  "localisation": "CH_S"
+}
+
+最小可用返回数据：
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": {
+    "liveries": [],
+    "stickers": [],
+    "total": 0
+  }
+}
+
+说明：
+- status: 必需，整数，0 表示成功。由 sub_140C086A0 读取。
+- status_text: 必需，字符串。由 sub_140C086A0 读取。
+- msg: 可选，字符串。由 sub_140C086A0 尝试读取。
+- date: 必需，整数时间戳。由 sub_140C086A0 读取。
+- data: 业务数据对象。getLiveries 的业务 parser 应作用于该对象。
+- data.liveries: 涂装目录数组。sub_14059AE80 读取字段名 liveries。
+- data.stickers: 贴花目录数组。sub_14059AE80 读取字段名 stickers。
+- data.total: 必需，整数。sub_14059AE80 最后强制读取 total。
+
+可用返回数据示例（两条以上涂装）：
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": {
+    "liveries": [
+      {
+        "id": 12345,
+        "shape": 1,
+        "sticker_dlc": false,
+        "name": "Rally Livery 01",
+        "creation_date": "2024-01-01T00:00:00Z",
+        "edition_date": "2024-01-01T00:00:00Z",
+        "index": 0,
+        "obtained": false,
+        "parts_count": 10,
+        "download_infos": {
+          "download_token": "token_livery_12345",
+          "download_path_data": "/wrc11/liveries/12345/data",
+          "download_path_thumbnail": "/wrc11/liveries/12345/thumbnail",
+          "download_path_texture": "/wrc11/liveries/12345/texture"
+        },
+        "sharing_date": "2024-01-01T00:00:00Z",
+        "like_count": 100,
+        "obtain_count": 50,
+        "is_liked": false,
+        "is_obtained": false,
+        "is_own": false,
+        "is_shared": true,
+        "player_ids": [123456789, 987654321]
+      },
+      {
+        "id": 12346,
+        "shape": 3,
+        "sticker_dlc": false,
+        "name": "Classic Rally 02",
+        "creation_date": "2024-01-02T00:00:00Z",
+        "edition_date": "2024-01-02T00:00:00Z",
+        "index": 1,
+        "obtained": false,
+        "parts_count": 8,
+        "download_infos": {
+          "download_token": "token_livery_12346",
+          "download_path_data": "/wrc11/liveries/12346/data",
+          "download_path_thumbnail": "/wrc11/liveries/12346/thumbnail",
+          "download_path_texture": "/wrc11/liveries/12346/texture"
+        },
+        "sharing_date": "2024-01-02T00:00:00Z",
+        "like_count": 25,
+        "obtain_count": 11,
+        "is_liked": false,
+        "is_obtained": false,
+        "is_own": false,
+        "is_shared": true,
+        "player_ids": [111111111, 222222222]
+      },
+      {
+        "id": 12347,
+        "shape": 7,
+        "sticker_dlc": false,
+        "name": "Community Design 03",
+        "creation_date": "2024-01-03T00:00:00Z",
+        "edition_date": "2024-01-03T00:00:00Z",
+        "index": 2,
+        "obtained": false,
+        "parts_count": 6,
+        "download_infos": {
+          "download_token": "token_livery_12347",
+          "download_path_data": "/wrc11/liveries/12347/data",
+          "download_path_thumbnail": "/wrc11/liveries/12347/thumbnail",
+          "download_path_texture": "/wrc11/liveries/12347/texture"
+        },
+        "sharing_date": "2024-01-03T00:00:00Z",
+        "like_count": 5,
+        "obtain_count": 2,
+        "is_liked": false,
+        "is_obtained": false,
+        "is_own": false,
+        "is_shared": true,
+        "player_ids": [333333333, 444444444]
+      }
+    ],
+    "stickers": [],
+    "total": 3
+  }
+}
+
+涂装条目解析依据：
+- sub_14059A690 是基础涂装条目 parser。
+- sub_140599B20 / sub_140599C70 是目录涂装条目 parser。
+
+涂装条目必需字段：
+- id: 必需，整数。sub_14059A690 / sub_140599B20 均读取。
+- shape: 必需，整数。
+- sticker_dlc: 必需，布尔值。
+- name: 必需，字符串。
+- creation_date: 必需，日期字符串。
+- edition_date: 必需，日期字符串。
+- index: 必需，整数。
+- download_infos: 必需，对象。
+- download_infos.download_token: 必需，字符串。注意客户端在不同偏移多次读取该字段。
+- download_infos.download_path_data: 必需，字符串。
+- download_infos.download_path_thumbnail: 必需，字符串。
+- download_infos.download_path_texture: 必需，字符串。
+- sharing_date: 必需，日期字符串。
+- like_count: 必需，整数。
+- obtain_count: 必需，整数。
+- is_liked: 必需，布尔值。
+- is_obtained: 必需，布尔值。
+- is_own: 必需，布尔值。
+- is_shared: 必需，布尔值。
+
+涂装条目可选字段：
+- obtained: 可选，布尔值。sub_14059A690 尝试读取但不强制失败。
+- parts_count: 可选，整数。sub_14059A690 尝试读取但不强制失败。
+- player_ids: 可选，数组。sub_140599B20 / sub_140599C70 在存在时解析，不存在时接受。
+
+MCP 函数依据：
+- sub_140C086A0: 通用 KtOS 响应外层 parser，读取 status、status_text、msg、date。
+- sub_14059AE80: getLiveries 业务数据 parser，读取 liveries、stickers、total。
+- sub_140599B20: 目录涂装条目 parser，读取 sharing_date、like_count、obtain_count、is_liked、is_obtained、is_own、is_shared、player_ids。
+- sub_14059A690: 基础涂装条目 parser，读取 id、shape、sticker_dlc、name、creation_date、edition_date、index、obtained、parts_count、download_infos。
+- sub_140599DC0 / sub_14059A8C0: 目录贴花条目 parser。
+
+注意：
+1. getLiveries 客户端 parser 不接受 items 作为业务数组字段。
+2. 正确业务字段是 liveries、stickers、total。
+3. 如果 liveries 或 stickers 不存在，sub_14059AE80 会跳过对应数组；但 total 必须存在。
+4. 如果 liveries 中有条目，条目必须满足 sub_140599B20 / sub_14059A690 的必需字段，否则 parser 返回 0x10000，业务解析失败。
+5. 最小可用返回建议使用空 liveries、空 stickers、total 为 0。

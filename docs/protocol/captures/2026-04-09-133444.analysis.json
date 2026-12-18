@@ -1,0 +1,94 @@
+{
+  "source_file": "2026-04-09-133444.har",
+  "entry_count": 1,
+  "entries": [
+    {
+      "index": 1,
+      "startedDateTime": "2026-04-09T13:33:44.8475031+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/multiplayer/connect",
+        "headers": [
+          {
+            "name": "Connection",
+            "value": "Keep-Alive"
+          },
+          {
+            "name": "User-Agent",
+            "value": "PlayAll-WIN32"
+          },
+          {
+            "name": "Content-Length",
+            "value": "436"
+          },
+          {
+            "name": "Host",
+            "value": "ktos.kylotonn.com"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA5VDA1OjMzOjExLjkzNzU3MDcxOFoifQ.iilfuZXuhwHf4rPjT8niCZLU29HwTXobx4LcsgzNpV0"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-09T05:33:11.937570718Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 404,
+        "statusText": "Not Found",
+        "headers": [
+          {
+            "name": "Server",
+            "value": "nginx/1.10.3"
+          },
+          {
+            "name": "Date",
+            "value": "Thu, 09 Apr 2026 05:33:45 GMT"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain"
+          },
+          {
+            "name": "Content-Length",
+            "value": "125"
+          },
+          {
+            "name": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "name": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ],
+        "body": {
+          "status": 7,
+          "status_text": "No multiplayer sever found",
+          "msg": "No multiplayer server available",
+          "date": 1775712825,
+          "data": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=WRC11 KtOS Offline Server
+After=network.target
+
+[Service]
+Type=simple
+User=wrc11
+Group=wrc11
+WorkingDirectory=/opt/wrclushu
+Environment=ADDR=:28067
+Environment=DATA_DIR=/opt/wrclushu/data
+Environment=LOG_DIR=/opt/wrclushu/data/logs
+Environment=IP_WHITELIST_FILE=/opt/wrclushu/ip_whitelist.txt
+# 管理面板放行来源：留空=仅本机；逗号分隔 IP/CIDR，例如 144.255.99.26 或 10.0.0.0/8
+Environment=ADMIN_ALLOW=144.255.99.26
+ExecStart=/opt/wrclushu/wrclushu
+Restart=always
+RestartSec=2
+LimitNOFILE=65535
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

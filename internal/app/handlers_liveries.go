@@ -1,10 +1,13 @@
 package app
 
 import (
+	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
 	"fmt"
+	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,11 +15,20 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"wrclushu/internal/infra"
 )
 
 func liveryRequestBaseURL(c *gin.Context) string {
 	return strings.TrimSuffix(requestBaseURL(c), ":443")
+}
+
+// liveryAssetURL 生成带下载 token 的涂装资源地址。
+// 客户端直接按 download_path_* 发起 GET 请求，因此把 token 放进 query 参数，
+// 服务端在文件下载接口统一校验，避免资源地址裸奔。
+// 路径里必须保留 LiveryEditor/ 段：客户端 WrcNetworkManager::SendLiveryInfo
+// 在多人大厅（含 LAN）同步涂装信息时会 strstr(download_path_texture, "LiveryEditor/")，
+// 找不到会直接解引用空指针导致崩溃（且 single-player 不触发）。
+func liveryAssetURL(baseURL, uid, asset, downloadToken string) string {
+	return baseURL + "/LiveryEditor/liveries/" + uid + "/" + asset + "?download_token=" + url.QueryEscape(downloadToken)
 }
 
 func (s *server) handleGetNextAvailableStorageIndex(c *gin.Context) {
@@ -59,7 +71,7 @@ func (s *server) handleGetLiveries(c *gin.Context) {
 		s.writeError(c, http.StatusBadRequest, "INVALID_BODY", err.Error())
 		return
 	}
-	var input tokenOnlyRequest
+	var input getLiveriesRequest
 	if err := decodeJWTPayload(rawJWT, &input); err != nil {
 		s.writeError(c, http.StatusBadRequest, "INVALID_JWT", err.Error())
 		return
@@ -73,7 +85,29 @@ func (s *server) handleGetLiveries(c *gin.Context) {
 
 	now := nowUnix()
 	baseURL := liveryRequestBaseURL(c)
-	rows, err := s.db.Query(`
+
+	// 客户端在"选择车辆→选择涂装"等场景会按 shape 拉取对应车型的涂装
+	// （shape=-1 表示不限）；tab=0 为共享目录、tab=1 为我的涂装（含已获取）。
+	// 之前忽略这些筛选字段导致任意车型都会返回所有涂装，客户端可能选中不匹配车型的涂装，
+	// 进而无法应用而回退到默认/空白涂装（白膜）。
+	cond := "(l.is_shared = 1 OR l.owner_user_id = ?)"
+	whereArgs := []interface{}{current.UserID}
+	if input.Tab != nil {
+		switch *input.Tab {
+		case 0:
+			cond = "l.is_shared = 1"
+			whereArgs = nil
+		case 1:
+			cond = "(l.owner_user_id = ? OR COALESCE(o.obtained, 0) = 1)"
+			whereArgs = []interface{}{current.UserID}
+		}
+	}
+	if input.Shape != nil && *input.Shape >= 0 {
+		cond += " AND l.shape = ?"
+		whereArgs = append(whereArgs, *input.Shape)
+	}
+
+	query := `
 SELECT l.id, l.uid, l.owner_user_id, l.shape, l.sticker_dlc, l.name, l.livery_index, l.parts_count,
        l.download_token, l.is_shared, l.like_count, l.obtain_count, l.created_at, l.updated_at, l.sharing_at,
        COALESCE(o.obtained, 0) AS obtained,
@@ -81,9 +115,19 @@ SELECT l.id, l.uid, l.owner_user_id, l.shape, l.sticker_dlc, l.name, l.livery_in
 FROM liveries l
 LEFT JOIN livery_obtains o ON o.livery_uid = l.uid AND o.user_id = ?
 LEFT JOIN livery_likes k ON k.livery_uid = l.uid AND k.user_id = ?
-WHERE l.is_shared = 1 OR l.owner_user_id = ?
-ORDER BY l.updated_at DESC, l.id DESC
-`, current.UserID, current.UserID, current.UserID)
+WHERE ` + cond + `
+ORDER BY l.updated_at DESC, l.id DESC`
+	queryArgs := []interface{}{current.UserID, current.UserID}
+	queryArgs = append(queryArgs, whereArgs...)
+	if input.Limit > 0 {
+		offset := input.Offset
+		if offset < 0 {
+			offset = 0
+		}
+		query += " LIMIT ? OFFSET ?"
+		queryArgs = append(queryArgs, input.Limit, offset)
+	}
+	rows, err := s.db.Query(query, queryArgs...)
 	if err != nil {
 		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
 		return
@@ -91,6 +135,7 @@ ORDER BY l.updated_at DESC, l.id DESC
 	defer rows.Close()
 
 	liveries := make([]liveryItem, 0)
+	debugIDs := make([]string, 0, 8)
 	for rows.Next() {
 		var item liveryItem
 		var uid string
@@ -120,11 +165,24 @@ ORDER BY l.updated_at DESC, l.id DESC
 			return
 		}
 		liveries = append(liveries, buildLiveryItem(item, current.UserID, uid, ownerUserID, stickerDLC, isShared, obtained, liked, createdAt, updatedAt, sharingAt, baseURL))
+		debugIDs = append(debugIDs, fmt.Sprintf("%s(owner=%d,obt=%d)", uid, ownerUserID, obtained))
 	}
 	if err := rows.Err(); err != nil {
 		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
 		return
 	}
+	tabText, shapeText, filterText := "nil", "nil", "nil"
+	if input.Tab != nil {
+		tabText = strconv.Itoa(*input.Tab)
+	}
+	if input.Shape != nil {
+		shapeText = strconv.Itoa(*input.Shape)
+	}
+	if input.SearchFilter != nil {
+		filterText = strconv.Itoa(*input.SearchFilter)
+	}
+	log.Printf("[liveries] getLiveries user=%d tab=%s shape=%s filter=%s limit=%d offset=%d -> %d %v",
+		current.UserID, tabText, shapeText, filterText, input.Limit, input.Offset, len(liveries), debugIDs)
 
 	c.JSON(http.StatusOK, apiResponse{
 		Status:     0,
@@ -143,9 +201,9 @@ func buildLiveryItem(item liveryItem, currentUserID int64, uid string, ownerUser
 	item.CreationDate = formatUTC(time.Unix(createdAt, 0))
 	item.EditionDate = formatUTC(time.Unix(updatedAt, 0))
 	item.Obtained = obtained != 0 || ownerUserID == currentUserID
-	item.DownloadInfos.DownloadPathData = baseURL + "/liveries/" + uid + "/data"
-	item.DownloadInfos.DownloadPathThumb = baseURL + "/liveries/" + uid + "/thumbnail.png"
-	item.DownloadInfos.DownloadPathTexture = baseURL + "/liveries/" + uid + "/texture"
+	item.DownloadInfos.DownloadPathData = liveryAssetURL(baseURL, uid, "data", item.DownloadInfos.DownloadToken)
+	item.DownloadInfos.DownloadPathThumb = liveryAssetURL(baseURL, uid, "thumbnail.png", item.DownloadInfos.DownloadToken)
+	item.DownloadInfos.DownloadPathTexture = liveryAssetURL(baseURL, uid, "texture", item.DownloadInfos.DownloadToken)
 	if sharingAt > 0 {
 		item.SharingDate = formatUTC(time.Unix(sharingAt, 0))
 	} else {
@@ -217,7 +275,7 @@ func (s *server) handleUploadLivery(c *gin.Context) {
 	}
 	c.Set(ctxNickname, dbUser.Nickname)
 
-	if input.LiveryShape <= 0 {
+	if input.LiveryShape < 0 {
 		s.writeLiveryUploadFailure(c, input, "invalid livery_shape")
 		return
 	}
@@ -275,28 +333,27 @@ VALUES (?, ?, ?, ?, ?, ?, ?, '', '', '', '', 1, ?, ?, ?)
 		return
 	}
 	uid := strconv.FormatInt(liveryID, 10)
-	relDir := filepath.ToSlash(filepath.Join("data", "liveries", fmt.Sprintf("shape_%d", input.LiveryShape), uid))
-	absDir := infra.ResolveProjectPath(relDir)
+	absDir := s.liveryDir(input.LiveryShape, uid)
 	if err := os.MkdirAll(absDir, 0755); err != nil {
 		s.deleteLiveryRecord(uid, pendingUID)
 		s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
 		return
 	}
 
-	dataPath := filepath.ToSlash(filepath.Join(relDir, "data.bin"))
-	thumbnailPath := filepath.ToSlash(filepath.Join(relDir, "thumbnail.png"))
-	texturePath := filepath.ToSlash(filepath.Join(relDir, "texture.bin"))
-	if err := writeFileAtomic(infra.ResolveProjectPath(dataPath), dataBytes); err != nil {
+	dataPath := filepath.ToSlash(filepath.Join(absDir, "data.bin"))
+	thumbnailPath := filepath.ToSlash(filepath.Join(absDir, "thumbnail.png"))
+	texturePath := filepath.ToSlash(filepath.Join(absDir, "texture.bin"))
+	if err := writeFileAtomic(dataPath, dataBytes); err != nil {
 		s.cleanupLiveryUpload(absDir, uid, pendingUID)
 		s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
 		return
 	}
-	if err := writeFileAtomic(infra.ResolveProjectPath(thumbnailPath), thumbnailBytes); err != nil {
+	if err := writeFileAtomic(thumbnailPath, thumbnailBytes); err != nil {
 		s.cleanupLiveryUpload(absDir, uid, pendingUID)
 		s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
 		return
 	}
-	if err := writeFileAtomic(infra.ResolveProjectPath(texturePath), textureBytes); err != nil {
+	if err := writeFileAtomic(texturePath, textureBytes); err != nil {
 		s.cleanupLiveryUpload(absDir, uid, pendingUID)
 		s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
 		return
@@ -331,9 +388,9 @@ ON CONFLICT(livery_uid, user_id) DO UPDATE SET obtained = 1, updated_at = exclud
 		PartsCount:   input.PartsCount,
 		DownloadInfos: liveryDownloadInfos{
 			DownloadToken:       downloadToken,
-			DownloadPathData:    baseURL + "/liveries/" + uid + "/data",
-			DownloadPathThumb:   baseURL + "/liveries/" + uid + "/thumbnail.png",
-			DownloadPathTexture: baseURL + "/liveries/" + uid + "/texture",
+			DownloadPathData:    liveryAssetURL(baseURL, uid, "data", downloadToken),
+			DownloadPathThumb:   liveryAssetURL(baseURL, uid, "thumbnail.png", downloadToken),
+			DownloadPathTexture: liveryAssetURL(baseURL, uid, "texture", downloadToken),
 		},
 		SharingDate: creationTime,
 		LikeCount:   0,
@@ -363,32 +420,21 @@ ON CONFLICT(livery_uid, user_id) DO UPDATE SET obtained = 1, updated_at = exclud
 }
 
 func (s *server) nextAvailableLiveryIndex(userID int64, shape int) (int, error) {
-	rows, err := s.db.Query(`
-SELECT livery_index FROM liveries
+	// 存储槽位改为按当前最大槽位 + 1 递增分配，不复用已删除槽位。
+	// 客户端每次上传前会先调用 getNextAvailableStorageIndex 获取槽位，
+	// 再在 uploadLivery 中回传 livery_index。
+	var maxIndex int
+	if err := s.db.QueryRow(`
+SELECT COALESCE(MAX(livery_index), -1) FROM liveries
 WHERE owner_user_id = ? AND shape = ?
-`, userID, shape)
-	if err != nil {
+`, userID, shape).Scan(&maxIndex); err != nil {
 		return -1, err
 	}
-	defer rows.Close()
-
-	used := make(map[int]bool)
-	for rows.Next() {
-		var index int
-		if err := rows.Scan(&index); err != nil {
-			return -1, err
-		}
-		used[index] = true
+	next := maxIndex + 1
+	if next >= 100 {
+		return -1, nil
 	}
-	if err := rows.Err(); err != nil {
-		return -1, err
-	}
-	for index := 0; index < 100; index++ {
-		if !used[index] {
-			return index, nil
-		}
-	}
-	return -1, nil
+	return next, nil
 }
 
 func decodeLiveryBase64(value string) ([]byte, error) {
@@ -490,19 +536,43 @@ func (s *server) handleDownloadLiveryTexture(c *gin.Context) {
 }
 
 func (s *server) serveLiveryFile(c *gin.Context, column string, contentType string) {
+	s.serveAssetFile(c, "liveries", column, contentType)
+}
+
+func (s *server) serveStickerFile(c *gin.Context, column string, contentType string) {
+	s.serveAssetFile(c, "stickers", column, contentType)
+}
+
+func (s *server) serveAssetFile(c *gin.Context, table string, column string, contentType string) {
 	uid := strings.TrimSpace(c.Param("uid"))
 	if uid == "" {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	query := `SELECT ` + column + ` FROM ` + table + ` WHERE uid = ?`
+	if table == "liveries" {
+		query = `SELECT ` + column + `, download_token FROM liveries WHERE uid = ?`
+	}
 	var path string
-	err := s.db.QueryRow(`SELECT `+column+` FROM liveries WHERE uid = ?`, uid).Scan(&path)
+	var downloadToken string
+	var err error
+	if table == "liveries" {
+		err = s.db.QueryRow(query, uid).Scan(&path, &downloadToken)
+	} else {
+		err = s.db.QueryRow(query, uid).Scan(&path)
+	}
 	if err == sql.ErrNoRows {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusInternalServerError, apiResponse{Status: 500, StatusText: "DB_ERROR", Msg: err.Error(), Date: nowUnix(), Data: gin.H{}})
+		return
+	}
+	// 涂装资源按 download_token 校验，兼容 query 参数（download_token/token）、
+	// 请求头（X-Download-Token）与 Bearer Authorization。
+	if table == "liveries" && !validLiveryDownloadToken(c, downloadToken) {
+		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
 	path = strings.TrimSpace(path)
@@ -513,7 +583,40 @@ func (s *server) serveLiveryFile(c *gin.Context, column string, contentType stri
 	if contentType != "" {
 		c.Header("Content-Type", contentType)
 	}
-	c.File(infra.ResolveProjectPath(path))
+	// 资源内容不常变：给浏览器明确缓存策略，回访时直接命中本地缓存，不再为每张图重新发请求。
+	if c.Request != nil && strings.Contains(c.Request.URL.Path, "/thumbnail.png") {
+		c.Header("Cache-Control", "public, max-age=86400")
+	} else {
+		c.Header("Cache-Control", "public, max-age=300")
+	}
+	c.File(s.resolveStoredAssetPath(path))
+}
+
+func validLiveryDownloadToken(c *gin.Context, expected string) bool {
+	expected = strings.TrimSpace(expected)
+	if expected == "" {
+		return false
+	}
+	candidates := []string{
+		c.Query("download_token"),
+		c.Query("token"),
+		c.Query("downloadToken"),
+		c.GetHeader("X-Download-Token"),
+		c.GetHeader("X-Livery-Token"),
+	}
+	if auth := strings.TrimSpace(c.GetHeader("Authorization")); strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+		candidates = append(candidates, strings.TrimSpace(auth[len("bearer "):]))
+	}
+	for _, candidate := range candidates {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" {
+			continue
+		}
+		if len(candidate) == len(expected) && subtle.ConstantTimeCompare([]byte(candidate), []byte(expected)) == 1 {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *server) handleGetLiveryVitrine(c *gin.Context) {
@@ -567,68 +670,6 @@ func (s *server) handleGetLiveryVitrine(c *gin.Context) {
 	})
 }
 
-func (s *server) handleObtainLivery(c *gin.Context) {
-	rawJWT, err := readRawBody(c)
-	if err != nil {
-		s.writeError(c, http.StatusBadRequest, "INVALID_BODY", err.Error())
-		return
-	}
-	var input obtainLiveryRequest
-	if err := decodeJWTPayload(rawJWT, &input); err != nil {
-		s.writeError(c, http.StatusBadRequest, "INVALID_JWT", err.Error())
-		return
-	}
-	current, dbUser, err := s.requireSessionUser(input.Token)
-	if err != nil {
-		s.writeError(c, http.StatusUnauthorized, "INVALID_TOKEN", err.Error())
-		return
-	}
-	c.Set(ctxNickname, dbUser.Nickname)
-
-	var uid string
-	if err := s.db.QueryRow(`SELECT uid FROM liveries WHERE id = ?`, input.ID).Scan(&uid); err == sql.ErrNoRows {
-		s.writeObtainLiveryResult(c, input.ID, "", false, true)
-		return
-	} else if err != nil {
-		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
-		return
-	}
-
-	now := nowUnix()
-	var previousObtained int
-	if err := s.db.QueryRow(`
-SELECT obtained FROM livery_obtains
-WHERE livery_uid = ? AND user_id = ?
-`, uid, current.UserID).Scan(&previousObtained); err != nil && err != sql.ErrNoRows {
-		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
-		return
-	}
-
-	newObtained := boolToInt(input.Obtain)
-	if _, err := s.db.Exec(`
-INSERT INTO livery_obtains (livery_uid, user_id, obtained, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?)
-ON CONFLICT(livery_uid, user_id) DO UPDATE SET obtained = excluded.obtained, updated_at = excluded.updated_at
-`, uid, current.UserID, newObtained, now, now); err != nil {
-		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
-		return
-	}
-
-	if previousObtained == 0 && input.Obtain {
-		if _, err := s.db.Exec(`UPDATE liveries SET obtain_count = obtain_count + 1, updated_at = ? WHERE uid = ?`, now, uid); err != nil {
-			s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
-			return
-		}
-	} else if previousObtained != 0 && !input.Obtain {
-		if _, err := s.db.Exec(`UPDATE liveries SET obtain_count = CASE WHEN obtain_count > 0 THEN obtain_count - 1 ELSE 0 END, updated_at = ? WHERE uid = ?`, now, uid); err != nil {
-			s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
-			return
-		}
-	}
-
-	s.writeObtainLiveryResult(c, input.ID, uid, true, false)
-}
-
 func (s *server) writeObtainLiveryResult(c *gin.Context, id int64, uid string, success bool, cancelled bool) {
 	if uid == "" && id > 0 {
 		uid = strconv.FormatInt(id, 10)
@@ -649,6 +690,247 @@ func (s *server) writeObtainLiveryResult(c *gin.Context, id int64, uid string, s
 	})
 }
 
+type stickerRow struct {
+	id            int64
+	uid           string
+	ownerUserID   int64
+	stickerDLC    int
+	name          string
+	downloadToken string
+	isShared      int
+	likeCount     int
+	obtainCount   int
+	createdAt     int64
+	updatedAt     int64
+	sharingAt     int64
+}
+
+func buildStickerItem(row stickerRow, currentUserID int64, baseURL string) stickerItem {
+	item := stickerItem{
+		ID:           row.id,
+		UID:          row.uid,
+		StickerDLC:   row.stickerDLC != 0,
+		Name:         row.name,
+		CreationDate: formatUTC(time.Unix(row.createdAt, 0)),
+		EditionDate:  formatUTC(time.Unix(row.updatedAt, 0)),
+		DownloadInfos: liveryDownloadInfos{
+			DownloadToken:       row.downloadToken,
+			DownloadPathData:    baseURL + "/stickers/" + row.uid + "/data",
+			DownloadPathThumb:   baseURL + "/stickers/" + row.uid + "/thumbnail.png",
+			DownloadPathTexture: baseURL + "/stickers/" + row.uid + "/texture",
+		},
+		LikeCount:   row.likeCount,
+		ObtainCount: row.obtainCount,
+		IsLiked:     false,
+		IsObtained:  row.ownerUserID == currentUserID,
+		IsOwn:       row.ownerUserID == currentUserID,
+		IsShared:    row.isShared != 0,
+		PlayerIDs:   []int64{row.ownerUserID},
+	}
+	if row.sharingAt > 0 {
+		item.SharingDate = formatUTC(time.Unix(row.sharingAt, 0))
+	} else {
+		item.SharingDate = item.CreationDate
+	}
+	return item
+}
+
+// writeStickerFiles 落盘贴纸二进制；请求里没有独立的贴图字段，texture 复用 data 内容，
+// 保证响应里的 download_path_texture 也可下载。
+func writeStickerFiles(absDir string, dataBytes []byte, thumbnailBytes []byte) error {
+	if err := os.MkdirAll(absDir, 0755); err != nil {
+		return err
+	}
+	if err := writeFileAtomic(filepath.Join(absDir, "data.bin"), dataBytes); err != nil {
+		return err
+	}
+	if err := writeFileAtomic(filepath.Join(absDir, "thumbnail.png"), thumbnailBytes); err != nil {
+		return err
+	}
+	return writeFileAtomic(filepath.Join(absDir, "texture.bin"), dataBytes)
+}
+
+func (s *server) handleUploadSticker(c *gin.Context) {
+	rawJWT, err := readRawBody(c)
+	if err != nil {
+		s.writeError(c, http.StatusBadRequest, "INVALID_BODY", err.Error())
+		return
+	}
+	var input uploadStickerRequest
+	if err := decodeJWTPayload(rawJWT, &input); err != nil {
+		s.writeError(c, http.StatusBadRequest, "INVALID_JWT", err.Error())
+		return
+	}
+	current, dbUser, err := s.requireSessionUser(input.Token)
+	if err != nil {
+		s.writeError(c, http.StatusUnauthorized, "INVALID_TOKEN", err.Error())
+		return
+	}
+	c.Set(ctxNickname, dbUser.Nickname)
+
+	if strings.TrimSpace(input.Name) == "" {
+		s.writeStickerUploadFailure(c, input, "missing sticker name")
+		return
+	}
+	dataBytes, err := decodeLiveryBase64(input.Data)
+	if err != nil || len(dataBytes) == 0 {
+		s.writeStickerUploadFailure(c, input, "missing sticker data")
+		return
+	}
+	thumbnailBytes, err := decodeLiveryBase64(input.Thumbnail)
+	if err != nil {
+		s.writeStickerUploadFailure(c, input, "invalid sticker thumbnail")
+		return
+	}
+
+	now := nowUnix()
+	name := strings.TrimSpace(input.Name)
+	stringID := strings.TrimSpace(input.StringID)
+
+	// id > 0 表示对已有贴纸的重新上传（edition），只允许本人操作；查不到时按新建处理
+	if input.ID > 0 {
+		var row stickerRow
+		err := s.db.QueryRow(`
+SELECT id, uid, owner_user_id, sticker_dlc, name, download_token, is_shared, like_count, obtain_count, created_at, updated_at, sharing_at
+FROM stickers
+WHERE id = ? AND owner_user_id = ?
+`, input.ID, current.UserID).Scan(
+			&row.id,
+			&row.uid,
+			&row.ownerUserID,
+			&row.stickerDLC,
+			&row.name,
+			&row.downloadToken,
+			&row.isShared,
+			&row.likeCount,
+			&row.obtainCount,
+			&row.createdAt,
+			&row.updatedAt,
+			&row.sharingAt,
+		)
+		if err == nil {
+			absDir := filepath.Join(s.stickerRootDir(), row.uid)
+			if err := writeStickerFiles(absDir, dataBytes, thumbnailBytes); err != nil {
+				s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
+				return
+			}
+			if _, err := s.db.Exec(`
+UPDATE stickers
+SET string_id = ?, sticker_dlc = ?, name = ?, updated_at = ?
+WHERE id = ? AND owner_user_id = ?
+`, stringID, boolToInt(input.StickerDLC), name, now, input.ID, current.UserID); err != nil {
+				s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+				return
+			}
+			row.stickerDLC = boolToInt(input.StickerDLC)
+			row.name = name
+			row.updatedAt = now
+			s.writeStickerUploadSuccess(c, row)
+			return
+		} else if err != sql.ErrNoRows {
+			s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+			return
+		}
+	}
+
+	pendingUID := "pending_" + randomHex(8)
+	result, err := s.db.Exec(`
+INSERT INTO stickers (uid, owner_user_id, string_id, sticker_dlc, name, data_path, thumbnail_path, texture_path, download_token, is_shared, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, '', '', '', '', 0, ?, ?)
+`, pendingUID, current.UserID, stringID, boolToInt(input.StickerDLC), name, now, now)
+	if err != nil {
+		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+		return
+	}
+	stickerID, err := result.LastInsertId()
+	if err != nil {
+		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+		return
+	}
+	uid := "sticker_" + strconv.FormatInt(stickerID, 10)
+	absDir := filepath.Join(s.stickerRootDir(), uid)
+	if err := writeStickerFiles(absDir, dataBytes, thumbnailBytes); err != nil {
+		s.cleanupStickerUpload(absDir, uid, pendingUID)
+		s.writeError(c, http.StatusInternalServerError, "FILE_ERROR", err.Error())
+		return
+	}
+
+	dataPath := filepath.ToSlash(filepath.Join(absDir, "data.bin"))
+	thumbnailPath := filepath.ToSlash(filepath.Join(absDir, "thumbnail.png"))
+	texturePath := filepath.ToSlash(filepath.Join(absDir, "texture.bin"))
+	downloadToken := "token_sticker_" + uid
+	if _, err := s.db.Exec(`
+UPDATE stickers
+SET uid = ?, data_path = ?, thumbnail_path = ?, texture_path = ?, download_token = ?
+WHERE id = ? AND uid = ?
+`, uid, dataPath, thumbnailPath, texturePath, downloadToken, stickerID, pendingUID); err != nil {
+		s.cleanupStickerUpload(absDir, uid, pendingUID)
+		s.writeError(c, http.StatusInternalServerError, "DB_ERROR", err.Error())
+		return
+	}
+
+	s.writeStickerUploadSuccess(c, stickerRow{
+		id:            stickerID,
+		uid:           uid,
+		ownerUserID:   current.UserID,
+		stickerDLC:    boolToInt(input.StickerDLC),
+		name:          name,
+		downloadToken: downloadToken,
+		createdAt:     now,
+		updatedAt:     now,
+	})
+}
+
+func (s *server) writeStickerUploadSuccess(c *gin.Context, row stickerRow) {
+	currentUserID := row.ownerUserID
+	item := buildStickerItem(row, currentUserID, liveryRequestBaseURL(c))
+	c.JSON(http.StatusOK, apiResponse{
+		Status:     0,
+		StatusText: "Success",
+		Msg:        "",
+		Date:       nowUnix(),
+		Data:       item,
+	})
+}
+
+// writeStickerUploadFailure 校验失败时返回信封错误（status != 0）：
+// 客户端解析层会把 status_text/msg 记入错误日志并视为上传失败。
+func (s *server) writeStickerUploadFailure(c *gin.Context, input uploadStickerRequest, reason string) {
+	c.JSON(http.StatusOK, apiResponse{
+		Status:     1,
+		StatusText: "UPLOAD_FAILED",
+		Msg:        reason,
+		Date:       nowUnix(),
+		Data:       gin.H{},
+	})
+}
+
+func (s *server) cleanupStickerUpload(absDir string, uidOrPending ...string) {
+	for _, uid := range uidOrPending {
+		uid = strings.TrimSpace(uid)
+		if uid == "" {
+			continue
+		}
+		_, _ = s.db.Exec(`DELETE FROM stickers WHERE uid = ?`, uid)
+	}
+	if strings.TrimSpace(absDir) != "" {
+		_ = os.RemoveAll(absDir)
+	}
+}
+
+func (s *server) handleDownloadStickerData(c *gin.Context) {
+	s.serveStickerFile(c, "data_path", "application/octet-stream")
+}
+
+func (s *server) handleDownloadStickerThumbnail(c *gin.Context) {
+	s.serveStickerFile(c, "thumbnail_path", "image/png")
+}
+
+func (s *server) handleDownloadStickerTexture(c *gin.Context) {
+	s.serveStickerFile(c, "texture_path", "application/octet-stream")
+}
+
+// handleGetStickersCatalog 目前按需求作为空接口返回，贴纸系统后续再实现。
 func (s *server) handleGetStickersCatalog(c *gin.Context) {
 	rawJWT, err := readRawBody(c)
 	if err != nil {
@@ -660,65 +942,20 @@ func (s *server) handleGetStickersCatalog(c *gin.Context) {
 		s.writeError(c, http.StatusBadRequest, "INVALID_JWT", err.Error())
 		return
 	}
-	if !s.requireToken(input, c) {
+	_, dbUser, err := s.requireSessionUser(input.Token)
+	if err != nil {
+		s.writeError(c, http.StatusUnauthorized, "INVALID_TOKEN", err.Error())
 		return
 	}
-
-	now := nowUnix()
-	stickers := []stickerItem{
-		{
-			ID:           20001,
-			UID:          "sticker_20001",
-			StickerDLC:   false,
-			Name:         "贴图没有做完，有时间再搞吧",
-			CreationDate: "2024-01-01T00:00:00Z",
-			EditionDate:  "2024-01-01T00:00:00Z",
-			DownloadInfos: liveryDownloadInfos{
-				DownloadToken:       "token_sticker_20001",
-				DownloadPathData:    "/wrc11/stickers/20001/data",
-				DownloadPathThumb:   "/wrc11/stickers/20001/thumbnail",
-				DownloadPathTexture: "/wrc11/stickers/20001/texture",
-			},
-			SharingDate: "2024-01-01T00:00:00Z",
-			LikeCount:   100,
-			ObtainCount: 50,
-			IsLiked:     false,
-			IsObtained:  false,
-			IsOwn:       false,
-			IsShared:    true,
-			PlayerIDs:   []int64{123456789, 987654321},
-		},
-		{
-			ID:           20002,
-			UID:          "sticker_20002",
-			StickerDLC:   false,
-			Name:         "喵喵喵？（不要点我！！）",
-			CreationDate: "2024-01-02T00:00:00Z",
-			EditionDate:  "2024-01-02T00:00:00Z",
-			DownloadInfos: liveryDownloadInfos{
-				DownloadToken:       "12345",
-				DownloadPathData:    "/wrc11/stickers/20002/data",
-				DownloadPathThumb:   "/wrc11/stickers/20002/thumbnail",
-				DownloadPathTexture: "/wrc11/stickers/20002/texture",
-			},
-			SharingDate: "2024-01-02T00:00:00Z",
-			LikeCount:   25,
-			ObtainCount: 11,
-			IsLiked:     false,
-			IsObtained:  false,
-			IsOwn:       false,
-			IsShared:    true,
-			PlayerIDs:   []int64{111111111, 222222222},
-		},
-	}
+	c.Set(ctxNickname, dbUser.Nickname)
 
 	c.JSON(http.StatusOK, apiResponse{
 		Status:     0,
 		StatusText: "Success",
-		Date:       now,
+		Date:       nowUnix(),
 		Data: gin.H{
-			"stickers": stickers,
-			"total":    len(stickers),
+			"stickers": []stickerItem{},
+			"total":    0,
 		},
 	})
 }

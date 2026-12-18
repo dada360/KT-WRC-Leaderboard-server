@@ -1,0 +1,179 @@
+【更正说明】本文档中关于响应解析器 sub_14059A030 和 data 数组的结论已确认有误。
+sub_14059A030 实际是 getMyLiveries 的解析器；getVitrine 使用 sub_14059B1E0，
+读取 user_infos 与 data.livery（对象，不是数组）。完整验证结果见《涂装接口IDA验证记录.md》。
+
+https://ktos.kylotonn.com/wrc11/prod/liveries/catalog/getVitrine
+
+这是获取在线目录中单个涂装 vitrine/展示详情的接口。
+
+本文件基于 IDA MCP 对客户端请求构造、响应解析和完成回调的反向分析。
+
+MCP 验证结论：
+- endpoint 字符串 /liveries/catalog/getVitrine 位于 0x1416f2680。
+- endpoint 注册函数是 sub_140175B70，接口索引为 15。
+- index 15 的完成回调由 sub_140598B20 绑定到 sub_14059EE70。
+- sub_14059EE70 对应字符串 WrcOnlineCustomLiveriesManager::OnGetLiveryVitrineDone。
+- 请求构造函数候选为 sub_140599730，它写入 catalog_version 和 game_version。
+- sub_140599730 固定提交 catalog_version=2，并读取当前游戏版本作为 game_version。
+- 响应 parser 候选为 sub_14059A030。
+- sub_14059A030 先调用 sub_140C086A0 解析通用响应外层，然后读取顶层 data。
+- sub_14059A030 将 data 当作可遍历集合处理，每个元素复用 sub_14059A690 解析涂装基础字段。
+- sub_14059A690 强制读取 id、shape、sticker_dlc、name、creation_date、edition_date、index、download_infos 及下载字段。
+
+重要结论：
+- 用户抓到/给出的 version、flags、id、catalog_version、game_version、token、localisation 是客户端提交给服务器的请求数据。
+- 服务端返回不应直接返回这组请求字段。
+- 服务端返回仍应使用通用外层 status/status_text/date/data。
+- getVitrine 业务上是请求单个涂装 id，但客户端 parser 对 data 使用集合遍历；推荐返回空数组或只包含 1 个涂装对象的数组。
+
+请求方法：POST
+
+客户端提交数据：
+{
+  "version": "v1",
+  "flags": 0,
+  "id": 12345,
+  "catalog_version": 2,
+  "game_version": "1.5.26.0",
+  "token": "登录或服务端返回的token",
+  "localisation": "CH_S"
+}
+
+请求字段说明：
+- version: 协议版本，通常为 v1。
+- flags: 标志位，通常为 0。
+- id: 要查看 vitrine 的涂装 id。
+- catalog_version: 目录协议版本。sub_140599730 中固定写入 2。
+- game_version: 当前游戏版本。sub_140599730 从客户端版本信息读取后写入。
+- token: 用户登录/session token。
+- localisation: 本地化区域，例如 CH_S。
+
+最小可用返回数据：
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": []
+}
+
+说明：
+- status: 必需，整数，0 表示成功。由 sub_140C086A0 读取。
+- status_text: 必需，字符串。由 sub_140C086A0 读取。
+- msg: 可选，字符串。由 sub_140C086A0 尝试读取。
+- date: 必需，整数时间戳。由 sub_140C086A0 读取。
+- data: 业务数据。sub_14059A030 读取字段名 data，并按集合遍历。
+- data[]: 涂装对象。每个对象由 sub_14059A690 解析。
+
+包含 1 条涂装的返回示例：
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": [
+    {
+      "id": 12345,
+      "shape": 1,
+      "sticker_dlc": false,
+      "name": "Vitrine Livery 01",
+      "creation_date": "2024-01-01T00:00:00Z",
+      "edition_date": "2024-01-01T00:00:00Z",
+      "index": 0,
+      "obtained": false,
+      "parts_count": 10,
+      "download_infos": {
+        "download_token": "token_livery_12345",
+        "download_path_data": "/wrc11/liveries/12345/data",
+        "download_path_thumbnail": "/wrc11/liveries/12345/thumbnail",
+        "download_path_texture": "/wrc11/liveries/12345/texture"
+      }
+    }
+  ]
+}
+
+不推荐但 parser 形式上可遍历多条的示例：
+{
+  "status": 0,
+  "status_text": "Success",
+  "msg": "",
+  "date": 1234567890,
+  "data": [
+    {
+      "id": 12345,
+      "shape": 1,
+      "sticker_dlc": false,
+      "name": "Vitrine Livery 01",
+      "creation_date": "2024-01-01T00:00:00Z",
+      "edition_date": "2024-01-01T00:00:00Z",
+      "index": 0,
+      "obtained": false,
+      "parts_count": 10,
+      "download_infos": {
+        "download_token": "token_livery_12345",
+        "download_path_data": "/wrc11/liveries/12345/data",
+        "download_path_thumbnail": "/wrc11/liveries/12345/thumbnail",
+        "download_path_texture": "/wrc11/liveries/12345/texture"
+      }
+    },
+    {
+      "id": 12346,
+      "shape": 3,
+      "sticker_dlc": false,
+      "name": "Vitrine Livery 02",
+      "creation_date": "2024-01-02T00:00:00Z",
+      "edition_date": "2024-01-02T00:00:00Z",
+      "index": 1,
+      "obtained": false,
+      "parts_count": 8,
+      "download_infos": {
+        "download_token": "token_livery_12346",
+        "download_path_data": "/wrc11/liveries/12346/data",
+        "download_path_thumbnail": "/wrc11/liveries/12346/thumbnail",
+        "download_path_texture": "/wrc11/liveries/12346/texture"
+      }
+    },
+    {
+      "id": 12347,
+      "shape": 7,
+      "sticker_dlc": false,
+      "name": "Vitrine Livery 03",
+      "creation_date": "2024-01-03T00:00:00Z",
+      "edition_date": "2024-01-03T00:00:00Z",
+      "index": 2,
+      "obtained": false,
+      "parts_count": 6,
+      "download_infos": {
+        "download_token": "token_livery_12347",
+        "download_path_data": "/wrc11/liveries/12347/data",
+        "download_path_thumbnail": "/wrc11/liveries/12347/thumbnail",
+        "download_path_texture": "/wrc11/liveries/12347/texture"
+      }
+    }
+  ]
+}
+
+涂装对象字段说明：
+- id: 必需，整数，涂装 id。sub_14059A690 读取 id。
+- shape: 必需，整数，车型/模板形状 id。sub_14059A690 读取 shape。
+- sticker_dlc: 必需，布尔值。sub_14059A690 读取 sticker_dlc。
+- name: 必需，字符串。sub_14059A690 读取 name。
+- creation_date: 必需，日期/时间字段。sub_14059A690 读取 creation_date。
+- edition_date: 必需，日期/时间字段。sub_14059A690 读取 edition_date。
+- index: 必需，整数。sub_14059A690 读取 index。
+- obtained: 可选，布尔值。sub_14059A690 尝试读取 obtained，不存在也不直接失败。
+- parts_count: 可选，整数。sub_14059A690 尝试读取 parts_count，不存在也不直接失败。
+- download_infos: 必需，对象。sub_14059A690 读取 download_infos。
+- download_infos.download_token: 必需，字符串。sub_14059A690 会多次读取同名 token 到不同内部偏移。
+- download_infos.download_path_data: 必需，字符串。
+- download_infos.download_path_thumbnail: 必需，字符串。
+- download_infos.download_path_texture: 必需，字符串。
+
+注意事项：
+- getVitrine 不使用 getLiveries 的 data.liveries/data.stickers/data.total 目录结构。
+- getVitrine 也没有在已确认 parser 中读取 catalog_version、game_version、token、localisation 作为响应字段；这些是请求字段。
+- 如果只需要让客户端不因解析失败报错，优先使用最小返回 data: []。
+- 如果要让客户端拿到请求 id 对应的可下载涂装，推荐返回 data 中只放 1 个涂装对象。
+- 如果 data 中放入多个涂装对象，sub_14059A030 形式上会遍历解析，但这不符合 getVitrine 获取单个涂装的接口语义，不建议作为服务端正常返回。
+- data 中的涂装对象必须包含 sub_14059A690 强制读取的字段和 download_infos 子字段。
+- 当前 parser 未显示读取 like_count、obtain_count、is_liked、is_obtained、is_own、is_shared、player_ids；这些是 getLiveries 目录列表项 parser 读取的字段，不是 getVitrine 基础 parser 的必需字段。

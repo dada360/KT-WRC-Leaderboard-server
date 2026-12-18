@@ -58,13 +58,17 @@ There is no layering — `internal/app` is a flat package (~20 files) where ever
 5. `apiMethodGuard` — non-attachment/download API paths must use POST (returns bare 502)
 6. `ipWhitelistGuard` — IP whitelist enforcement with rate-limiting (60 req/5min → 1h block for non-whitelisted IPs). Currently gated by `enableIPWhitelistCheck = false`.
 
-Admin routes (`/admin/*`) additionally require `127.0.0.1` via `requireLocalhost()`.
+Admin routes (`/admin/*`) are restricted by `requireAdminAccess()`: loopback always allowed, plus any
+IP/CIDR listed in `ADMIN_ALLOW` (comma-separated; empty = loopback only). It uses `RemoteAddr` only and
+ignores `X-Forwarded-For`. See `admin_access.go`.
 
 ### Challenge System (日赛 + 周赛)
 
 `getAllChallenges` 返回混合列表：2 个单人日赛 + 1 个单人周赛。
 
-**日赛（数据库管理）**：存储在 `daily_challenges` 表，UID 格式 `lb_01`/`lb_02`，`event_type=8`，单赛段，通过 `/admin/daily-challenges` 页面配置。时间窗口 4 天（now ± 48h）。
+**日赛（数据库管理）**：存储在 `daily_challenges` 表，UID 格式 `lb_01`/`lb_02`，`event_type=8`，单赛段。
+通过 `/admin/rotation` 按天自动换图（本地 0 点，随机地图/赛段/天气/时段，换图清空该槽进度），
+`/admin/daily-challenges` 仍可手工改单个槽位。时间窗口为本地当天 0 点 → 次日 0 点。
 
 **周赛（静态硬编码）**：当前仅 `lw_01`（单人周赛），`event_type=9`，多赛段（当前 6 个），全部赛段必须属于同一张地图。时间窗口 7 天（72h 前 → 96h 后）。配置在 `weeklyChallengeDefs` 变量中。
 
@@ -119,7 +123,7 @@ data/liveries/shape_<shape>/<uid>/thumbnail.png
 data/liveries/shape_<shape>/<uid>/texture.bin
 ```
 
-`uid` 是涂装唯一业务 ID，`shape` 是车辆/模板 ID。下载 URL 可以只暴露 `uid`，服务端通过 DB 中的路径字段定位真实文件。完整方案见 `liveries_flow_design.md`。
+`uid` 是涂装唯一业务 ID，`shape` 是车辆/模板 ID。下载 URL 可以只暴露 `uid`，服务端通过 DB 中的路径字段定位真实文件。完整方案见 `docs/livery/liveries_flow_design.md`。
 
 ### Redis (optional)
 

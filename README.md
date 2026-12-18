@@ -43,17 +43,22 @@
 .
 ├─cmd
 │  ├─loadtest              # 内置压测工具
-│  └─wrclushu             # 服务启动入口
-├─docs
-│  ├─DESIGN.md            # 设计文档
-│  └─WORKLOG.md           # 工作记录/演进记录
+│  └─wrclushu              # 服务启动入口
 ├─internal
-│  ├─app                  # 核心业务、路由、白名单、排行榜
-│  └─infra                # 配置、日志、证书等基础设施
+│  ├─app                   # 核心业务、路由、白名单、排行榜
+│  └─infra                 # 配置、日志、证书等基础设施
+├─docs                       # 分类文档（索引见 docs/README.md）
+│  ├─protocol/               # 接口说明与抓包分析
+│  ├─livery/                 # 涂装/贴纸逆向与设计
+│  ├─review/                 # 代码审查记录
+│  └─deploy/                 # 部署说明
+├─deploy/linux/            # Linux 启动脚本、systemd 单元、白名单
 ├─scripts
-│  └─loadtest.ps1         # 压测包装脚本
-├─build-wrclushu.bat      # Windows 编译脚本
-├─ip_whitelist.txt        # 首次启动时可导入的白名单文件
+│  └─loadtest.ps1          # 压测包装脚本
+├─tools/livery/             # 涂装/贴纸 Python 工具与样本
+├─data/                     # 运行时数据（忽略提交）
+├─build-wrclushu.bat        # Windows 编译脚本
+├─ip_whitelist.txt          # 首次启动时可导入的白名单文件
 └─README.md
 ```
 
@@ -61,7 +66,7 @@
 
 - 游戏登录：`POST /wrc11/prod/users/login`
 - 玩家信息查询占位：`POST /wrc11/prod/social/getPlayer`
-- 驾驶卡查询占位：`POST /wrc11/prod/social/getAnotherPlayerDriverCard`
+- 其他玩家驾驶卡查询：`POST /wrc11/prod/social/getAnotherPlayerDriverCard`，按 `player_uid` 返回 `player`、`other_player_dc` 和 `social_error_code`
 - 挑战查询占位：`POST /wrc11/prod/challenges/getAllChallenges`
 - 队伍名称查询占位：`POST /wrc11/prod/teams/getPlayersTeamName`
 - 成绩提交：`POST /wrc11/prod/ranking/scoreIsBetter`
@@ -86,14 +91,11 @@
 
 ```powershell
 $env:GOPROXY='https://goproxy.cn,direct'
+$env:ADDR=':28067'
 go run ./cmd/wrclushu
 ```
 
-默认监听地址：
-
-```text
-:25782
-```
+代码默认监听 `:443`（需要管理员/root 权限）；常规本地运行和部署请显式设置 `ADDR=:28067`（`deploy/linux/wrclushu.service` 已内置）。
 
 启动后会自动输出实际监听地址、数据库路径、日志路径和证书路径。
 
@@ -135,6 +137,20 @@ go run ./cmd/wrclushu
 - 非白名单 IP 在 5 分钟内达到阈值后，会被临时封禁 1 小时。
 - 本地白名单管理页只允许 `127.0.0.1` 访问。
 
+## 管理面板访问
+
+`/admin/*` 只允许本机回环（`127.0.0.1` / `::1`）访问；远程部署默认用 SSH 隧道，确需直连时用
+`ADMIN_ALLOW` 指定来源（语义与 WRC9 的 `-admin-allow` 一致）：
+
+```bash
+# 逗号分隔 IP 或 CIDR，裸 IP 按 /32 处理；留空=仅本机
+ADMIN_ALLOW=144.255.99.26,10.0.0.0/8 ./wrclushu
+```
+
+- 只认 TCP 来源（`RemoteAddr`），**不信任** `X-Forwarded-For`，伪造请求头无法绕过
+- 非法值启动时直接报错退出，避免"以为配了白名单其实没生效"
+- 面板本身没有账号密码，放行公网 IP 等于把这台机器的管理入口暴露给该 IP，建议仍优先用 SSH 隧道
+
 ## 数据库
 
 当前核心表包括：
@@ -161,6 +177,25 @@ go run ./cmd/wrclushu
 - `created_at`
 - `updated_at`
 
+涂装数据表说明：
+
+- `liveries`：涂装元数据表，`uid` 为涂装唯一业务 ID，`shape` 为车辆/模板 ID，文件路径字段指向 `data/liveries/shape_<shape>/<uid>/` 下的真实文件。
+- `livery_obtains`：用户获得涂装关系表，按 `livery_uid + user_id` 唯一。
+- `livery_likes`：用户点赞涂装关系表，当前为后续 `/liveries/catalog/like` 预留。
+
+涂装二进制文件不直接写入 SQLite，默认文件结构为：
+
+```text
+data/
+  liveries/
+    shape_3/
+      12345/
+        data.bin
+        thumbnail.png
+        texture.bin
+```
+
+完整涂装设计见 `docs/livery/liveries_flow_design.md`。
 
 ## 排行榜说明
 
@@ -175,18 +210,47 @@ go run ./cmd/wrclushu
   - `2000s`
 - `scoreIsBetter` 只保留每个用户在每个榜单下的最好成绩
 - `scoreIsBetter` 需要校验 token
-- `scorePost` 不解析大请求体内容，固定返回：
-  - `old_rank = 1145`
-  - `new_rank = 810`
+- `scorePost` 解析 JWT 里的 `attachment`（base64 回放）：
+  - 普通排行榜写入 `ghosts/<board_name>/<内部 user_id>.attach`
+  - **每张普通榜只保留前 10 名玩家的回放**（排序与榜单一致：score ASC, updated_at ASC, user_id ASC）；
+    第 11 名及以后的上传被丢弃，有人跑进前 10 时自动删除被挤出去玩家的回放；启动时会扫一遍清理历史超额文件
+  - 只有与当前最好成绩一致（或更快）的回放才接受，旧回放不会覆盖新纪录
+  - 响应仍固定返回 `old_rank = 1145`、`new_rank = 810`
 - `scoreGet` 支持：
   - `mode=0` 普通榜单分页
   - `mode=1` 我的排名
   - `mode=2` 空列表
 - `scoreGet` 不校验 token
+- `scoreGet` 普通榜返回 `download_prefix = <base>/wrc11/prod/attachments/<board_name>/`，
+  每行 `attachment` 按 `ghosts/<board_name>/<user_id>.attach` 是否真实存在决定（前 10 以外的行恒为 `false`）
+- 附件下载 `GET /wrc11/prod/attachments/:table/:name` 支持日赛 `01`/`02`… 与普通榜 `rally*` 目录；
+  table/文件名做了白名单校验，路径不会逃出 `ghosts/`（日赛回放暂仍全量保存，不受前 10 限制）
 - `getPlayersTeamName` 不校验 token
 - 查询返回中以下字段固定写死，不入库：
   - `platform = "Steam"`
-  - `attachment = true`
+
+## 日赛轮换（自动换图）
+
+模仿 WRC9 服务端的轮换机制，日赛可以按天自动换地图，不必每天手工改配置。
+
+- 每个本地自然日（0 点切换，服务器建议设 `Asia/Shanghai`）为一个周期，周期键 `YYYYMMDD`
+- 每个日赛槽位（`lb_01`、`lb_02` …）在周期内随机：候选地图 → 该地图随机赛段 → 候选天气 → 候选时段
+- 同期的多个槽位会尽量错开地图（候选只剩一张时允许重复）
+- 换图会清空该槽位这一期的成绩、尝试次数、待提交分数和幽灵回放，历史周期记录保留 90 天
+- 已生成的周期记录落库（`daily_rotation_periods`），进程重启不会抖动换图；后台每 30 秒检查一次日期
+- 参数存在 `daily_rotation_settings`：候选地图、候选天气、候选时段、自动轮换开关
+
+管理页面：
+
+| 路径 | 说明 |
+|---|---|
+| `/admin/rotation` | 轮换状态、倒计时、参数、本期槽位、周期历史、立即换图 |
+| `/admin/daily-challenges` | 手工配置单个槽位（保存后同步当天的轮换记录） |
+
+`getAllChallenges` 的日赛时间窗同步改为「本地当天 0 点 → 次日 0 点」（原来固定 now±48h），
+与轮换周期一致；周赛仍使用原来的 4 天窗（周赛代码当前未接入返回列表，见 `docs/review/CODE_REVIEW.md`）。
+
+保存参数只影响之后的新周期；想让本期立即生效，在轮换页点「换一张」。
 
 ## 编译
 
@@ -209,3 +273,25 @@ go build -o .\wrclushu.exe .\cmd\wrclushu
 ```
 
 
+仓库内置压测工具：
+
+```powershell
+go run ./cmd/loadtest -base-url https://127.0.0.1:8443 -scenario login -workers 20 -duration 20s
+```
+
+也可以使用包装脚本：
+
+```powershell
+.\scripts\loadtest.ps1 -base-url https://127.0.0.1:8443 -scenario score -workers 1 -duration 10s
+```
+
+## 相关文档
+
+完整索引见 `docs/README.md`：
+
+- `docs/protocol/getAllChallenges接口详细说明.md`：挑战接口字段说明
+- `docs/protocol/captures/`：官方抓包分析结果
+- `docs/livery/liveries_flow_design.md`：WRC11 车辆涂装接口、上传流程、SQLite 表结构和文件存储方案
+- `docs/livery/`：涂装/贴纸逆向分析记录
+- `docs/review/CODE_REVIEW.md`：问题清单与改造记录
+- `docs/deploy/LINUX.md`：Linux 部署说明

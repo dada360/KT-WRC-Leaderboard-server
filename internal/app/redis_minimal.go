@@ -1,4 +1,4 @@
-﻿package app
+package app
 
 import (
 	"bufio"
@@ -216,4 +216,3 @@ func readRedisReply(reader *bufio.Reader) (interface{}, error) {
 		return nil, fmt.Errorf("unknown redis reply prefix %q", prefix)
 	}
 }
-

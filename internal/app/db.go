@@ -102,6 +102,26 @@ CREATE TABLE IF NOT EXISTS daily_challenge_player_states (
 	UNIQUE(challenge_uid, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_daily_challenge_player_states_lookup ON daily_challenge_player_states(challenge_uid, user_id);
+CREATE TABLE IF NOT EXISTS daily_rotation_settings (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	enabled INTEGER NOT NULL DEFAULT 1,
+	rally_ids TEXT NOT NULL DEFAULT '',
+	weathers TEXT NOT NULL DEFAULT '0',
+	time_of_days TEXT NOT NULL DEFAULT '0,1,2,3',
+	updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS daily_rotation_periods (
+	period_key TEXT NOT NULL,
+	challenge_uid TEXT NOT NULL,
+	rally_id INTEGER NOT NULL,
+	ss INTEGER NOT NULL,
+	weather INTEGER NOT NULL,
+	time_of_day INTEGER NOT NULL,
+	source TEXT NOT NULL DEFAULT 'auto',
+	created_at INTEGER NOT NULL,
+	PRIMARY KEY (period_key, challenge_uid)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_rotation_periods_created ON daily_rotation_periods(created_at DESC);
 CREATE TABLE IF NOT EXISTS liveries (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	uid TEXT NOT NULL UNIQUE,
@@ -146,6 +166,26 @@ CREATE TABLE IF NOT EXISTS livery_likes (
 	UNIQUE(livery_uid, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_livery_likes_user ON livery_likes(user_id, liked);
+CREATE TABLE IF NOT EXISTS stickers (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	uid TEXT NOT NULL UNIQUE,
+	owner_user_id INTEGER NOT NULL,
+	string_id TEXT NOT NULL DEFAULT '',
+	sticker_dlc INTEGER NOT NULL DEFAULT 0,
+	name TEXT NOT NULL,
+	data_path TEXT NOT NULL,
+	thumbnail_path TEXT NOT NULL,
+	texture_path TEXT NOT NULL,
+	download_token TEXT NOT NULL,
+	is_shared INTEGER NOT NULL DEFAULT 0,
+	like_count INTEGER NOT NULL DEFAULT 0,
+	obtain_count INTEGER NOT NULL DEFAULT 0,
+	created_at INTEGER NOT NULL,
+	updated_at INTEGER NOT NULL,
+	sharing_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_stickers_owner ON stickers(owner_user_id);
+CREATE INDEX IF NOT EXISTS idx_stickers_shared_updated ON stickers(is_shared, updated_at DESC);
 `
 	if _, err := db.Exec(schema); err != nil {
 		_ = db.Close()

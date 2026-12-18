@@ -2,7 +2,6 @@ package app
 
 import (
 	"database/sql"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -146,10 +145,6 @@ WHERE challenge_uid = ? AND group_id = ? AND rally_id = ? AND ss = ? AND user_id
 	}
 }
 
-
-
-
-
 func (s *server) listDailyChallengeTryScoresByEventUID(eventUID string, current session) ([]int64, error) {
 	challenge, err := s.loadDailyChallengeByUID(strings.TrimSpace(eventUID))
 	if err != nil {
@@ -179,8 +174,6 @@ ORDER BY created_at ASC, rowid ASC
 	}
 	return items, nil
 }
-
-
 
 func boolToInt(value bool) int {
 	if value {
@@ -248,7 +241,7 @@ LIMIT ? OFFSET ?
 			return nil, err
 		}
 		rank++
-		items = append(items, buildScoreGetRow(userID, platformUserID, nickname, filterData0, score, rank))
+		items = append(items, buildScoreGetRow(userID, platformUserID, nickname, filterData0, score, rank, true))
 	}
 	return items, rows.Err()
 }
@@ -265,16 +258,11 @@ func (s *server) saveDailyChallengeGhostAttachment(parts dailyBoardParts, userID
 	if err != nil {
 		return err
 	}
-	targetDir := filepath.Join(s.ghostDir, table)
-	if err := os.MkdirAll(targetDir, 0o755); err != nil {
-		return err
-	}
-	decoded, err := base64.StdEncoding.DecodeString(attachment)
+	decoded, err := decodeGhostAttachment(attachment)
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(targetDir, strings.TrimSpace(userID)+".attach")
-	return os.WriteFile(path, decoded, 0o644)
+	return saveGhostAttachment(s.ghostDir, table, strings.TrimSpace(userID), decoded)
 }
 
 func (s *server) getMyDailyChallengeRows(parts dailyBoardParts, current session) ([]scoreGetRow, error) {
@@ -305,6 +293,5 @@ WHERE challenge_uid = ? AND group_id = ? AND rally_id = ? AND ss = ?
 	if err != nil {
 		return nil, err
 	}
-	return []scoreGetRow{buildScoreGetRow(record.UserID, record.PlatformUserID, record.Nickname, record.FilterData0, record.Score, rank+1)}, nil
+	return []scoreGetRow{buildScoreGetRow(record.UserID, record.PlatformUserID, record.Nickname, record.FilterData0, record.Score, rank+1, true)}, nil
 }
-

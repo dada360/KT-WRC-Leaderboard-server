@@ -1,0 +1,380 @@
+{
+  "source_file": "2026-04-07-135136.har",
+  "entry_count": 4,
+  "entries": [
+    {
+      "index": 1,
+      "startedDateTime": "2026-04-07T13:47:39.0364039+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/startSpecial",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "523",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "challenge_uid": "lw38532",
+              "special_idx": 5,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDA1OjAyOjA0LjUxOTk2MDYxWiJ9.VBUvDAw6ZPZKkONcTXjSjjqy0bVT6rQUkWL6SbaLPOQ",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T05:02:04.51996061Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 05:47:38 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "61",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775540858,
+          "data": null
+        }
+      }
+    },
+    {
+      "index": 2,
+      "startedDateTime": "2026-04-07T13:50:43.3624626+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/endPlayerTry",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "500",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "challenge_uid": "lw38532",
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDA1OjAyOjA0LjUxOTk2MDYxWiJ9.VBUvDAw6ZPZKkONcTXjSjjqy0bVT6rQUkWL6SbaLPOQ",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T05:02:04.51996061Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 05:50:42 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "122",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775541042,
+          "data": {
+            "challenge_uid": "lw38532",
+            "remaining_tries": 0,
+            "is_warmup": false
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "startedDateTime": "2026-04-07T13:50:44.9002420+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/challenges/finishSpecialNotice",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "780",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "avatar_id": -1,
+              "background_id": 125,
+              "title_id": 48,
+              "xp_value": 110240,
+              "current_player_status": 2,
+              "current_team_uid": "",
+              "special_idx": 5,
+              "score": 176070,
+              "challenge_uid": "lw38532",
+              "leaderboard_table_id": "lw38532_d3_s0",
+              "is_dnf": false,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDA1OjAyOjA0LjUxOTk2MDYxWiJ9.VBUvDAw6ZPZKkONcTXjSjjqy0bVT6rQUkWL6SbaLPOQ",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T05:02:04.51996061Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 05:50:44 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "61",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775541044,
+          "data": null
+        }
+      }
+    },
+    {
+      "index": 4,
+      "startedDateTime": "2026-04-07T13:50:49.5964305+08:00",
+      "request": {
+        "method": "POST",
+        "url": "https://ktos.kylotonn.com/wrc11/prod/users/updatePlayerCustomization",
+        "headers": [
+          {
+            "value": "Keep-Alive",
+            "name": "Connection"
+          },
+          {
+            "value": "PlayAll-WIN32",
+            "name": "User-Agent"
+          },
+          {
+            "value": "559",
+            "name": "Content-Length"
+          },
+          {
+            "value": "ktos.kylotonn.com",
+            "name": "Host"
+          }
+        ],
+        "jwt_decoded": {
+          "outer_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "version": "v1",
+              "flags": 0,
+              "avatar_id": -1,
+              "background_id": 125,
+              "title_id": 48,
+              "xp_value": 110240,
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNDU1MzM5YzgtNWYyNi00ZmJjLThmNDktMzhhNjk0MjhhMzQ2IiwicGxhdGZvcm0iOiJTdGVhbSIsImRhdGUiOiIyMDI2LTA0LTA3VDA1OjAyOjA0LjUxOTk2MDYxWiJ9.VBUvDAw6ZPZKkONcTXjSjjqy0bVT6rQUkWL6SbaLPOQ",
+              "localisation": "CH_S"
+            }
+          },
+          "inner_token_jwt": {
+            "header": {
+              "alg": "HS256",
+              "typ": "JWT"
+            },
+            "payload": {
+              "user_id": "455339c8-5f26-4fbc-8f49-38a69428a346",
+              "platform": "Steam",
+              "date": "2026-04-07T05:02:04.51996061Z"
+            }
+          }
+        },
+        "decode_error": null
+      },
+      "response": {
+        "status": 200,
+        "statusText": "OK",
+        "headers": [
+          {
+            "value": "nginx/1.10.3",
+            "name": "Server"
+          },
+          {
+            "value": "Tue, 07 Apr 2026 05:50:48 GMT",
+            "name": "Date"
+          },
+          {
+            "value": "text/plain",
+            "name": "Content-Type"
+          },
+          {
+            "value": "61",
+            "name": "Content-Length"
+          },
+          {
+            "value": "keep-alive",
+            "name": "Connection"
+          },
+          {
+            "value": "nosniff",
+            "name": "X-Content-Type-Options"
+          }
+        ],
+        "body": {
+          "status": 0,
+          "status_text": "Ok",
+          "date": 1775541048,
+          "data": null
+        }
+      }
+    }
+  ]
+}

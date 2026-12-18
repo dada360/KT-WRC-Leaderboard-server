@@ -197,6 +197,8 @@ WHERE uid = ?
 			return err
 		}
 	}
+	// 手动改图后同步当天的轮换记录，面板历史与实际生效配置保持一致。
+	syncDailyRotationPeriod(db, input.UID, input.RallyID, input.SS, input.Weather, input.TimeOfDay)
 	return nil
 }
 

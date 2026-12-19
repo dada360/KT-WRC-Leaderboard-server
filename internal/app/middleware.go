@@ -15,7 +15,9 @@ import (
 func hostGuard() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		host := normalizeHost(c.Request.Host)
-		if !isAllowedHost(host) {
+		// CDN 回源请求的 Host 是 CloudFront 分配的域名，不在 supportedHosts 里；
+		// 带有效回源密钥的请求放行（密钥本身已经在 HTTP 监听外层校验过一次）。
+		if !isAllowedHost(host) && !cdnOriginRequest(c) {
 			c.AbortWithStatusJSON(404, gin.H{
 				"status":      404,
 				"status_text": "NOT_FOUND",
@@ -131,6 +133,11 @@ func ipWhitelistGuard(srv *server, legacyPath string) gin.HandlerFunc {
 func userAgentGuard() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !isAPIPath(c.FullPath(), c.Request.URL.Path) {
+			c.Next()
+			return
+		}
+		// CloudFront 回源的 UA 不是游戏客户端，带回源密钥的请求豁免。
+		if cdnOriginRequest(c) {
 			c.Next()
 			return
 		}

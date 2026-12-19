@@ -211,7 +211,7 @@ func (s *server) handleRetrieveUserData(c *gin.Context) {
 	}
 	pathUserID := url.PathEscape(strings.TrimSpace(input.RetrievedUserID))
 	c.JSON(http.StatusOK, apiResponse{Status: 0, StatusText: "Ok", Date: nowUnix(), Data: gin.H{
-		"download_path":  requestBaseURL(c) + "/download/car-state/" + pathUserID,
+		"download_path":  assetBaseURL(c) + "/download/car-state/" + pathUserID,
 		"download_token": "",
 	}})
 }
@@ -226,6 +226,9 @@ func (s *server) handleDownloadCarState(c *gin.Context) {
 func (s *server) handleAttachmentDownload(c *gin.Context) {
 	table := strings.TrimSpace(c.Param("table"))
 	name := strings.TrimSpace(c.Param("name"))
+	// 幽灵车回放会被同榜玩家反复拉取，给 CDN 一个小时的有效期；
+	// 破纪录覆盖文件后旧缓存最迟一小时过期（文件名不变，靠 TTL 换新）。
+	c.Header("Cache-Control", "public, max-age=3600")
 	// table/name 只允许白名单字符，且最终路径必须落在 ghostDir 内（防止目录穿越）。
 	if strings.TrimSpace(s.ghostDir) != "" && validGhostTableName(table) && validGhostFileName(name) {
 		if path, err := ghostAttachmentPath(s.ghostDir, table, strings.TrimSuffix(name, ".attach")); err == nil {

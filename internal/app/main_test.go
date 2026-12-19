@@ -220,6 +220,27 @@ func TestFixedCompatEndpoints(t *testing.T) {
 	assertResponseDateNearNow(t, recorder.Body.String())
 }
 
+// expectVersionedAssetURL 校验素材下载 URL：前缀 + ?download_token=...&v=<unix 秒>。
+// v 是 updated_at，断言它存在且是数字即可，不钉具体时间戳。
+func expectVersionedAssetURL(got, wantPrefix string) bool {
+	rest, ok := strings.CutPrefix(got, wantPrefix+"&v=")
+	if !ok {
+		return false
+	}
+	_, err := strconv.ParseInt(rest, 10, 64)
+	return err == nil
+}
+
+// expectPlainAssetURL 校验不带 token 的素材 URL（贴纸），同样只认 ?v= 数字后缀。
+func expectPlainAssetURL(got, wantPrefix string) bool {
+	rest, ok := strings.CutPrefix(got, wantPrefix+"?v=")
+	if !ok {
+		return false
+	}
+	_, err := strconv.ParseInt(rest, 10, 64)
+	return err == nil
+}
+
 func TestUploadLiveryStoresMetadataFilesAndDownloadEndpoints(t *testing.T) {
 	srv := newTestServer(t)
 	router := newRouter(srv)
@@ -302,9 +323,9 @@ func TestUploadLiveryStoresMetadataFilesAndDownloadEndpoints(t *testing.T) {
 	expectedToken := resp.Data.Livery.DownloadInfos.DownloadToken
 	expectedQuery := "?download_token=" + expectedToken
 	if expectedToken != "token_livery_"+resp.Data.UID ||
-		resp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery ||
-		resp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery ||
-		resp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
+		!expectVersionedAssetURL(resp.Data.Livery.DownloadInfos.DownloadPathData, expectedBase+"/data"+expectedQuery) ||
+		!expectVersionedAssetURL(resp.Data.Livery.DownloadInfos.DownloadPathThumb, expectedBase+"/thumbnail.png"+expectedQuery) ||
+		!expectVersionedAssetURL(resp.Data.Livery.DownloadInfos.DownloadPathTexture, expectedBase+"/texture"+expectedQuery) {
 		t.Fatalf("unexpected download infos: %+v", resp.Data.Livery.DownloadInfos)
 	}
 
@@ -469,7 +490,7 @@ func TestGetLiveriesReturnsUploadedRecords(t *testing.T) {
 	}
 	expectedBase := "https://127.0.0.1/LiveryEditor/liveries/" + uploadResp.Data.UID
 	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
-	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
+	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathData, expectedBase+"/data"+expectedQuery) || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathThumb, expectedBase+"/thumbnail.png"+expectedQuery) || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathTexture, expectedBase+"/texture"+expectedQuery) {
 		t.Fatalf("unexpected catalog download infos: %+v", item.DownloadInfos)
 	}
 }
@@ -623,7 +644,7 @@ func TestGetVitrineReturnsUploadedRecord(t *testing.T) {
 	}
 	expectedBase := "https://127.0.0.1/LiveryEditor/liveries/" + uploadResp.Data.UID
 	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
-	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || item.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || item.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || item.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
+	if item.DownloadInfos.DownloadToken != "token_livery_"+uploadResp.Data.UID || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathData, expectedBase+"/data"+expectedQuery) || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathThumb, expectedBase+"/thumbnail.png"+expectedQuery) || !expectVersionedAssetURL(item.DownloadInfos.DownloadPathTexture, expectedBase+"/texture"+expectedQuery) {
 		t.Fatalf("unexpected getVitrine download infos: %+v", item.DownloadInfos)
 	}
 }
@@ -674,7 +695,7 @@ func TestLiveryDownloadPathsUseRequestHostWithoutDefaultPort(t *testing.T) {
 	}
 	expectedBase := "https://127.0.0.3/LiveryEditor/liveries/" + uploadResp.Data.UID
 	expectedQuery := "?download_token=token_livery_" + uploadResp.Data.UID
-	if uploadResp.Data.Livery.DownloadInfos.DownloadPathData != expectedBase+"/data"+expectedQuery || uploadResp.Data.Livery.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png"+expectedQuery || uploadResp.Data.Livery.DownloadInfos.DownloadPathTexture != expectedBase+"/texture"+expectedQuery {
+	if !expectVersionedAssetURL(uploadResp.Data.Livery.DownloadInfos.DownloadPathData, expectedBase+"/data"+expectedQuery) || !expectVersionedAssetURL(uploadResp.Data.Livery.DownloadInfos.DownloadPathThumb, expectedBase+"/thumbnail.png"+expectedQuery) || !expectVersionedAssetURL(uploadResp.Data.Livery.DownloadInfos.DownloadPathTexture, expectedBase+"/texture"+expectedQuery) {
 		t.Fatalf("unexpected download paths for host with default port: %+v", uploadResp.Data.Livery.DownloadInfos)
 	}
 }
@@ -1860,9 +1881,9 @@ func TestUploadStickerStoresMetadataFilesAndDownloadEndpoints(t *testing.T) {
 	}
 	expectedBase := "https://127.0.0.1/stickers/" + uid
 	if resp.Data.DownloadInfos.DownloadToken != "token_sticker_"+uid ||
-		resp.Data.DownloadInfos.DownloadPathData != expectedBase+"/data" ||
-		resp.Data.DownloadInfos.DownloadPathThumb != expectedBase+"/thumbnail.png" ||
-		resp.Data.DownloadInfos.DownloadPathTexture != expectedBase+"/texture" {
+		!expectPlainAssetURL(resp.Data.DownloadInfos.DownloadPathData, expectedBase+"/data") ||
+		!expectPlainAssetURL(resp.Data.DownloadInfos.DownloadPathThumb, expectedBase+"/thumbnail.png") ||
+		!expectPlainAssetURL(resp.Data.DownloadInfos.DownloadPathTexture, expectedBase+"/texture") {
 		t.Fatalf("unexpected download infos: %+v", resp.Data.DownloadInfos)
 	}
 

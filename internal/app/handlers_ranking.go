@@ -184,7 +184,7 @@ func (s *server) handleScoreGet(c *gin.Context) {
 		}
 		c.JSON(http.StatusOK, apiResponse{Status: 0, StatusText: "Ok", Date: nowUnix(), Data: gin.H{
 			"score_count":     scoreCount,
-			"download_prefix": requestBaseURL(c) + attachmentDownloadBaseURL + attachmentTable + "/",
+			"download_prefix": assetBaseURL(c) + attachmentDownloadBaseURL + attachmentTable + "/",
 			"download_token":  attachmentDownloadToken,
 			"rows":            rows,
 			"top_score":       topScore,
@@ -247,7 +247,7 @@ func (s *server) handleScoreGet(c *gin.Context) {
 
 	c.JSON(http.StatusOK, apiResponse{Status: 0, StatusText: "Ok", Date: nowUnix(), Data: gin.H{
 		"score_count":     scoreCount,
-		"download_prefix": requestBaseURL(c) + attachmentDownloadBaseURL + parts.BoardName + "/",
+		"download_prefix": assetBaseURL(c) + attachmentDownloadBaseURL + parts.BoardName + "/",
 		"download_token":  attachmentDownloadToken,
 		"rows":            rows,
 		"top_score":       topScore,

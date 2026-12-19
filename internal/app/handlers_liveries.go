@@ -18,7 +18,7 @@ import (
 )
 
 func liveryRequestBaseURL(c *gin.Context) string {
-	return strings.TrimSuffix(requestBaseURL(c), ":443")
+	return strings.TrimSuffix(assetBaseURL(c), ":443")
 }
 
 // liveryAssetURL 生成带下载 token 的涂装资源地址。
@@ -27,8 +27,9 @@ func liveryRequestBaseURL(c *gin.Context) string {
 // 路径里必须保留 LiveryEditor/ 段：客户端 WrcNetworkManager::SendLiveryInfo
 // 在多人大厅（含 LAN）同步涂装信息时会 strstr(download_path_texture, "LiveryEditor/")，
 // 找不到会直接解引用空指针导致崩溃（且 single-player 不触发）。
-func liveryAssetURL(baseURL, uid, asset, downloadToken string) string {
-	return baseURL + "/LiveryEditor/liveries/" + uid + "/" + asset + "?download_token=" + url.QueryEscape(downloadToken)
+// version 是 updated_at 时间戳：重传涂装后 URL 变化，CDN 缓存自然失效，无需手动 purge。
+func liveryAssetURL(baseURL, uid, asset, downloadToken string, version int64) string {
+	return baseURL + "/LiveryEditor/liveries/" + uid + "/" + asset + "?download_token=" + url.QueryEscape(downloadToken) + "&v=" + strconv.FormatInt(version, 10)
 }
 
 func (s *server) handleGetNextAvailableStorageIndex(c *gin.Context) {
@@ -201,9 +202,9 @@ func buildLiveryItem(item liveryItem, currentUserID int64, uid string, ownerUser
 	item.CreationDate = formatUTC(time.Unix(createdAt, 0))
 	item.EditionDate = formatUTC(time.Unix(updatedAt, 0))
 	item.Obtained = obtained != 0 || ownerUserID == currentUserID
-	item.DownloadInfos.DownloadPathData = liveryAssetURL(baseURL, uid, "data", item.DownloadInfos.DownloadToken)
-	item.DownloadInfos.DownloadPathThumb = liveryAssetURL(baseURL, uid, "thumbnail.png", item.DownloadInfos.DownloadToken)
-	item.DownloadInfos.DownloadPathTexture = liveryAssetURL(baseURL, uid, "texture", item.DownloadInfos.DownloadToken)
+	item.DownloadInfos.DownloadPathData = liveryAssetURL(baseURL, uid, "data", item.DownloadInfos.DownloadToken, updatedAt)
+	item.DownloadInfos.DownloadPathThumb = liveryAssetURL(baseURL, uid, "thumbnail.png", item.DownloadInfos.DownloadToken, updatedAt)
+	item.DownloadInfos.DownloadPathTexture = liveryAssetURL(baseURL, uid, "texture", item.DownloadInfos.DownloadToken, updatedAt)
 	if sharingAt > 0 {
 		item.SharingDate = formatUTC(time.Unix(sharingAt, 0))
 	} else {
@@ -388,9 +389,9 @@ ON CONFLICT(livery_uid, user_id) DO UPDATE SET obtained = 1, updated_at = exclud
 		PartsCount:   input.PartsCount,
 		DownloadInfos: liveryDownloadInfos{
 			DownloadToken:       downloadToken,
-			DownloadPathData:    liveryAssetURL(baseURL, uid, "data", downloadToken),
-			DownloadPathThumb:   liveryAssetURL(baseURL, uid, "thumbnail.png", downloadToken),
-			DownloadPathTexture: liveryAssetURL(baseURL, uid, "texture", downloadToken),
+			DownloadPathData:    liveryAssetURL(baseURL, uid, "data", downloadToken, now),
+			DownloadPathThumb:   liveryAssetURL(baseURL, uid, "thumbnail.png", downloadToken, now),
+			DownloadPathTexture: liveryAssetURL(baseURL, uid, "texture", downloadToken, now),
 		},
 		SharingDate: creationTime,
 		LikeCount:   0,
@@ -549,6 +550,9 @@ func (s *server) serveAssetFile(c *gin.Context, table string, column string, con
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	// 涂装/贴纸素材是只读大对象，CDN 与浏览器都可以缓存一天；
+	// URL 里的 v=<updated_at> 负责重传后的缓存失效。
+	c.Header("Cache-Control", "public, max-age=86400")
 	query := `SELECT ` + column + ` FROM ` + table + ` WHERE uid = ?`
 	if table == "liveries" {
 		query = `SELECT ` + column + `, download_token FROM liveries WHERE uid = ?`
@@ -715,9 +719,9 @@ func buildStickerItem(row stickerRow, currentUserID int64, baseURL string) stick
 		EditionDate:  formatUTC(time.Unix(row.updatedAt, 0)),
 		DownloadInfos: liveryDownloadInfos{
 			DownloadToken:       row.downloadToken,
-			DownloadPathData:    baseURL + "/stickers/" + row.uid + "/data",
-			DownloadPathThumb:   baseURL + "/stickers/" + row.uid + "/thumbnail.png",
-			DownloadPathTexture: baseURL + "/stickers/" + row.uid + "/texture",
+			DownloadPathData:    baseURL + "/stickers/" + row.uid + "/data?v=" + strconv.FormatInt(row.updatedAt, 10),
+			DownloadPathThumb:   baseURL + "/stickers/" + row.uid + "/thumbnail.png?v=" + strconv.FormatInt(row.updatedAt, 10),
+			DownloadPathTexture: baseURL + "/stickers/" + row.uid + "/texture?v=" + strconv.FormatInt(row.updatedAt, 10),
 		},
 		LikeCount:   row.likeCount,
 		ObtainCount: row.obtainCount,

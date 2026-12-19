@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"wrclushu/internal/infra"
 )
@@ -14,6 +15,10 @@ import (
 func Run() {
 	addr := infra.GetEnv("ADDR", defaultAddr)
 	dataDir := infra.GetEnv("DATA_DIR", "data")
+	loadCDNConfig()
+	if cdnOriginAddr != "" && cdnOriginSecret == "" {
+		log.Fatalf("CDN_ORIGIN_ADDR 已配置但缺少 CDN_ORIGIN_SECRET：明文回源端口必须配共享密钥")
+	}
 
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		log.Fatalf("create data dir: %v", err)
@@ -105,6 +110,25 @@ func Run() {
 	log.Printf("db: %s", dbPath)
 	log.Printf("log file: %s", filepath.Join(logDir, defaultLogFileName))
 	log.Printf("tls cert: %s", certPath)
+	if cdnBaseURL != "" {
+		log.Printf("cdn asset url: %s", cdnBaseURL)
+	}
+
+	// CloudFront 回源监听：HTTP 明文 + X-CDN-Secret 共享密钥，
+	// 只服务素材 GET；没带密钥的请求在外层闸门就被 403。
+	if cdnOriginAddr != "" {
+		originServer := &http.Server{
+			Addr:              cdnOriginAddr,
+			Handler:           cdnOriginGate(router),
+			ReadHeaderTimeout: 10 * time.Second,
+		}
+		log.Printf("listening on http://%s (CDN origin)", infra.NormalizeAddr(cdnOriginAddr))
+		go func() {
+			if err := originServer.ListenAndServe(); err != nil {
+				log.Fatalf("cdn origin server stopped: %v", err)
+			}
+		}()
+	}
 
 	if err := httpServer.ListenAndServeTLS(certPath, keyPath); err != nil {
 		log.Fatalf("server stopped: %v", err)

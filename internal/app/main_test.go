@@ -1340,16 +1340,17 @@ func TestSeasonTimesSurroundNow(t *testing.T) {
 	}
 }
 
-func TestAdminWhitelistLocalOnly(t *testing.T) {
+func TestAdminWhitelistRequiresLogin(t *testing.T) {
 	srv := newTestServer(t)
 	router := newRouter(srv)
 
-	recorder := performFormRequest(router, http.MethodGet, "/admin/ip-whitelist", "", "10.0.0.1:12345")
-	if recorder.Code != http.StatusForbidden {
-		t.Fatalf("non-local admin status=%d body=%s", recorder.Code, recorder.Body.String())
+	// 未登录时任何来源都不能访问后台白名单页。
+	unauth := serveAdminRequest(router, http.MethodGet, "/admin/ip-whitelist", "", "", "application/json", "10.0.0.1:12345", nil)
+	if unauth.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated admin status=%d body=%s", unauth.Code, unauth.Body.String())
 	}
 
-	recorder = performFormRequest(router, http.MethodPost, "/admin/ip-whitelist", "rule_text=192.168.1.10&note=test", "127.0.0.1:12345")
+	recorder := performFormRequest(router, http.MethodPost, "/admin/ip-whitelist", "rule_text=192.168.1.10&note=test", "10.0.0.1:12345")
 	if recorder.Code != http.StatusSeeOther && recorder.Code != http.StatusOK {
 		t.Fatalf("local admin create status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
@@ -1400,6 +1401,7 @@ func newTestServer(t *testing.T) *server {
 		whitelist:     store,
 		ghostDir:      filepath.Join(dataDir, defaultGhostDirName),
 		dataDir:       dataDir,
+		adminAuth:     newTestAdminAuth(t),
 	}
 }
 
@@ -1439,6 +1441,12 @@ func performFormRequest(router http.Handler, method, path, body, remoteAddr stri
 	return performBodyRequest(router, method, path, body, "application/x-www-form-urlencoded", remoteAddr)
 }
 
+func attachTestAdminCookie(req *http.Request) {
+	if strings.HasPrefix(req.URL.Path, "/admin") {
+		req.AddCookie(&http.Cookie{Name: adminCookieName, Value: testAdminToken})
+	}
+}
+
 func performBodyRequest(router http.Handler, method, path, body, contentType, remoteAddr string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.RemoteAddr = remoteAddr
@@ -1450,6 +1458,7 @@ func performBodyRequest(router http.Handler, method, path, body, contentType, re
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", "application/json")
+	attachTestAdminCookie(req)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
 	return recorder
@@ -1466,6 +1475,7 @@ func performBodyRequestWithHost(router http.Handler, method, path, body, content
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", "application/json")
+	attachTestAdminCookie(req)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
 	return recorder
@@ -1482,6 +1492,7 @@ func performBodyRequestWithUserAgent(router http.Handler, method, path, body, co
 		req.Header.Set("Content-Type", contentType)
 	}
 	req.Header.Set("Accept", "application/json")
+	attachTestAdminCookie(req)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
 	return recorder

@@ -46,6 +46,7 @@ func performAdminMultipartRequest(t *testing.T, router http.Handler, method, pat
 	req.Host = "127.0.0.1"
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("Accept", "application/json")
+	attachTestAdminCookie(req)
 	recorder := httptest.NewRecorder()
 	router.ServeHTTP(recorder, req)
 	return recorder
@@ -64,6 +65,7 @@ func TestAdminLiveryEditorCreateUpdateDelete(t *testing.T) {
 	pageReq.RemoteAddr = "127.0.0.1:12345"
 	pageReq.Host = "127.0.0.1"
 	pageReq.Header.Set("Accept", "text/html")
+	attachTestAdminCookie(pageReq)
 	page := httptest.NewRecorder()
 	router.ServeHTTP(page, pageReq)
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "涂装编辑器") {

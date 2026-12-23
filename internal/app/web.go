@@ -35,6 +35,7 @@ var adminWhitelistPage = template.Must(template.New("admin-whitelist").Parse(`<!
     <a href="/admin/daily-challenges" style="color:#7dc3ff; text-decoration:none;">日赛手动配置</a>
     <span style="margin:0 10px; color:#8fa8bf;">|</span>
     <a href="/admin/liveries" style="color:#7dc3ff; text-decoration:none;">涂装编辑器</a>
+    <form method="post" action="/admin/logout" style="display:inline; margin-left:14px;"><button type="submit" style="padding:2px 8px; font-size:12px;">退出登录</button></form>
   </div>
   {{if .Message}}<div class="msg">{{.Message}}</div>{{end}}
   <div class="panel">
@@ -112,6 +113,50 @@ var whitelistBlockedPage = template.Must(template.New("whitelist-blocked").Parse
 <h1>{{.Title}}</h1><p>{{.Message}}</p><p>客户端 IP：{{.ClientIP}}</p>
 </body></html>`))
 
+type adminLoginPageData struct {
+	Error      string
+	Next       string
+	Configured bool
+}
+
+var adminLoginPage = template.Must(template.New("admin-login").Parse(`<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理后台登录</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, "Microsoft YaHei", sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f1720; color: #e5edf5; }
+    .card { width: 100%; max-width: 380px; margin: 24px; background: #162231; border: 1px solid #2d4057; border-radius: 8px; padding: 26px 24px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+    h1 { margin: 0 0 8px; font-size: 21px; }
+    .sub { color: #8fa8bf; font-size: 12px; line-height: 1.7; margin-bottom: 18px; }
+    label { display: block; font-size: 13px; color: #9cc7eb; margin-bottom: 6px; }
+    input[type="password"] { width: 100%; padding: 10px 12px; border-radius: 5px; border: 1px solid #3b5a7a; background: #0f1b27; color: #e5edf5; font-size: 14px; outline: none; }
+    input[type="password"]:focus { border-color: #7dc3ff; }
+    button { width: 100%; margin-top: 16px; padding: 10px 14px; border-radius: 5px; border: 1px solid #3f8a63; background: #2f6f4f; color: #fff; font-size: 14px; cursor: pointer; }
+    button:hover { background: #36805b; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .error { margin-bottom: 14px; padding: 9px 11px; border-radius: 5px; background: #4a2222; border: 1px solid #8b3a3a; color: #ffb3b3; font-size: 13px; line-height: 1.5; }
+    .warn { margin-bottom: 14px; padding: 9px 11px; border-radius: 5px; background: #4a3a22; border: 1px solid #8a6a34; color: #f0d19a; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>管理后台登录</h1>
+    <div class="sub">输入管理密码后进入后台。登录凭证有效期为 3 天；服务重启后需要重新登录。</div>
+    {{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+    {{if not .Configured}}<div class="warn">后台尚未配置管理员密码（ADMIN_PASSWORD_HASH），暂时无法登录。</div>{{end}}
+    <form method="post" action="/admin/login">
+      <input type="hidden" name="next" value="{{.Next}}">
+      <label for="admin-password">管理密码</label>
+      <input id="admin-password" type="password" name="password" autocomplete="current-password" autofocus {{if not .Configured}}disabled{{end}}>
+      <button type="submit" {{if not .Configured}}disabled{{end}}>登录</button>
+    </form>
+  </div>
+</body>
+</html>`))
+
 var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenges").Parse(`<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -139,6 +184,7 @@ var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenge
     <a href="/admin/ip-whitelist" style="color:#7dc3ff; text-decoration:none;">IP 白名单</a>
     <span style="margin:0 10px;">|</span>
     <a href="/admin/liveries" style="color:#7dc3ff; text-decoration:none;">涂装编辑器</a>
+    <form method="post" action="/admin/logout" style="display:inline; margin-left:14px;"><button type="submit" style="padding:2px 8px; font-size:12px;">退出登录</button></form>
     <span style="margin-left:14px;">手动保存地图会同步当天的轮换记录；下次 0 点自动换图仍会生效。</span>
   </div>
   
@@ -311,6 +357,10 @@ var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenge
               body: body.toString(),
               credentials: 'same-origin'
             })
+            if (response.status === 401) {
+              location.href = '/admin/login'
+              return
+            }
             const payload = await response.json()
             if (!response.ok || payload.status !== 0) {
               throw new Error(payload.msg || payload.status_text || '保存失败')
@@ -343,6 +393,10 @@ var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenge
                 headers: { 'Accept': 'application/json' },
                 credentials: 'same-origin'
               })
+              if (response.status === 401) {
+                location.href = '/admin/login'
+                return
+              }
               const payload = await response.json()
               if (!response.ok || payload.status !== 0) {
                 throw new Error(payload.msg || payload.status_text || '删除失败')
@@ -369,6 +423,10 @@ var adminDailyChallengesPage = template.Must(template.New("admin-daily-challenge
               headers: { 'Accept': 'application/json' },
               credentials: 'same-origin'
             })
+            if (response.status === 401) {
+              location.href = '/admin/login'
+              return
+            }
             const payload = await response.json()
             if (!response.ok || payload.status !== 0) {
               throw new Error(payload.msg || payload.status_text || '新增失败')

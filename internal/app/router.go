@@ -12,8 +12,16 @@ func newRouter(srv *server) *gin.Engine {
 	router := gin.New()
 	router.Use(requestLogMiddleware(), gin.Recovery(), hostGuard(), userAgentGuard(), apiMethodGuard(), ipWhitelistGuard(srv, whitelistFile))
 
+	// 管理后台：密码登录 + 内存 token 鉴权（不再限制来源 IP）。
+	// 登录/退出接口不需要 token；其余 /admin/* 全部要求有效 token。
+	router.GET("/admin/login", srv.handleAdminLoginPage)
+	router.POST("/admin/login", srv.handleAdminLoginSubmit)
+	router.POST("/admin/logout", srv.handleAdminLogout)
+
 	adminGroup := router.Group("/admin")
-	adminGroup.Use(requireAdminAccess(srv.adminAllow))
+	adminGroup.Use(requireAdminAuth(srv.adminAuth))
+	adminGroup.GET("", srv.handleAdminIndex)
+	adminGroup.GET("/", srv.handleAdminIndex)
 	adminGroup.GET("/ip-whitelist", srv.handleAdminWhitelistPage)
 	adminGroup.POST("/ip-whitelist", srv.handleAdminWhitelistCreate)
 	adminGroup.POST("/ip-whitelist/:id/status", srv.handleAdminWhitelistStatusUpdate)
@@ -94,18 +102,4 @@ func newRouter(srv *server) *gin.Engine {
 		log.Printf("route bound method=%s path=%s handler=%s", route.Method, route.Path, route.Handler)
 	}
 	return router
-}
-
-// requireAdminAccess 限制管理面板来源：本机回环 + ADMIN_ALLOW 指定的 IP/CIDR。
-// 只看 TCP 来源（RemoteAddr），不信任 X-Forwarded-For，避免伪造头绕过。
-func requireAdminAccess(allow adminAccessList) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		clientIP, err := extractClientIP(c.Request.RemoteAddr)
-		if err != nil || !allow.allowed(clientIP) {
-			c.AbortWithStatusJSON(403, apiResponse{Status: 403, StatusText: "FORBIDDEN", Msg: "管理面板只允许本机或白名单 IP 访问", Date: nowUnix(), Data: gin.H{}})
-			return
-		}
-		c.Header("Cache-Control", "no-store")
-		c.Next()
-	}
 }

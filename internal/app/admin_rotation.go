@@ -399,6 +399,7 @@ var adminRotationPage = template.Must(template.New("admin-rotation").Funcs(templ
     <a href="/admin/daily-challenges">日赛手动配置</a>
     <a href="/admin/ip-whitelist">IP 白名单</a>
     <a href="/admin/liveries">涂装编辑器</a>
+    <form method="post" action="/admin/logout" style="display:inline; margin-left:14px;"><button type="submit" style="padding:2px 8px; font-size:12px;">退出登录</button></form>
   </div>
   <div id="page-message" class="msg">{{.Message}}</div>
 
@@ -554,6 +555,10 @@ var adminRotationPage = template.Must(template.New("admin-rotation").Funcs(templ
           body: body.toString(),
           credentials: 'same-origin'
         })
+        if (response.status === 401) {
+          location.href = '/admin/login'
+          return
+        }
         const payload = await response.json()
         if (!response.ok || payload.status !== 0) {
           throw new Error(payload.msg || payload.status_text || '操作失败')

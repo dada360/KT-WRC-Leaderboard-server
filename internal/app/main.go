@@ -67,9 +67,9 @@ func Run() {
 	}
 
 	whitelistStore := newWhitelistStore()
-	adminAllow, err := parseAdminAccess(infra.GetEnv("ADMIN_ALLOW", ""))
+	adminAuth, err := newAdminAuthFromEnv()
 	if err != nil {
-		log.Fatalf("ADMIN_ALLOW 配置有误: %v", err)
+		log.Fatalf("管理后台鉴权配置有误: %v", err)
 	}
 	srv := &server{
 		db:            db,
@@ -79,9 +79,13 @@ func Run() {
 		whitelist:     whitelistStore,
 		ghostDir:      ghostDir,
 		dataDir:       dataDir,
-		adminAllow:    adminAllow,
+		adminAuth:     adminAuth,
 	}
-	log.Printf("管理面板来源: %s", adminAllow.describe())
+	if adminAuth.configured() {
+		log.Printf("管理后台: 密码登录已启用，token 有效期 %s（仅内存存储，重启失效）", adminAuth.ttl)
+	} else {
+		log.Printf("管理后台: 未配置 ADMIN_PASSWORD_HASH/ADMIN_PASSWORD，后台登录已锁定")
+	}
 
 	if err := whitelistStore.Reload(db, redisClient); err != nil {
 		log.Printf("load whitelist failed: %v", err)

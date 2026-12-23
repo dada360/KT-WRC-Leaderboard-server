@@ -46,24 +46,18 @@ sudo systemctl enable --now wrclushu
 
 ## 管理面板
 
-`https://<服务器IP>:28067/admin/rotation`、`/admin/daily-challenges`、`/admin/ip-whitelist`
+`https://<服务器IP>:28067/admin/login`（进入后可访问 `/admin/rotation`、`/admin/daily-challenges`、
+`/admin/ip-whitelist`、`/admin/liveries`）。
 
-默认**只允许 127.0.0.1 / ::1 访问**。确需远程直连时，在 systemd 单元里配置 `ADMIN_ALLOW`
-（逗号分隔 IP/CIDR，语义同 WRC9 的 `-admin-allow`）：
+后台使用**管理密码登录 + 内存 token 鉴权**，不再限制来源 IP：
 
-```ini
-Environment=ADMIN_ALLOW=144.255.99.26,10.0.0.0/8
-```
-
-改完 `systemctl daemon-reload && systemctl restart wrclushu`。只认 TCP 来源，伪造 `X-Forwarded-For` 无效；
-面板无密码，放行公网 IP 请自行评估风险。
-
-推荐仍用 SSH 隧道：
-
-```bash
-ssh -L 8443:127.0.0.1:28067 ubuntu@<服务器IP>
-# 浏览器打开 https://127.0.0.1:8443/admin/rotation
-```
+- 密码哈希保存在 `/opt/wrclushu/admin-password-hash.txt`（bcrypt，`root:root 0600`），
+  systemd 通过 `LoadCredential=admin-password-hash.txt:/opt/wrclushu/admin-password-hash.txt` 注入，
+  `start.sh` 读取后导出 `ADMIN_PASSWORD_HASH`
+- 若临时直跑二进制，可直接设置 `ADMIN_PASSWORD_HASH='$2b$...'`（或明文 `ADMIN_PASSWORD=...`）
+- 登录后 token 有效期 3 天；只存在内存中，服务重启后需要重新登录
+- 浏览器自动使用 `HttpOnly; Secure; SameSite=Strict` Cookie；接口可用 `Authorization: Bearer <token>`
+- 连续输错 5 次密码锁定 15 分钟；退出登录立即失效
 
 ## 日赛轮换
 

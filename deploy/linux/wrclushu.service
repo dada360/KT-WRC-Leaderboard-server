@@ -11,9 +11,10 @@ Environment=ADDR=:28067
 Environment=DATA_DIR=/opt/wrclushu/data
 Environment=LOG_DIR=/opt/wrclushu/data/logs
 Environment=IP_WHITELIST_FILE=/opt/wrclushu/ip_whitelist.txt
-# 管理面板放行来源：留空=仅本机；逗号分隔 IP/CIDR，例如 144.255.99.26 或 10.0.0.0/8
-Environment=ADMIN_ALLOW=144.255.99.26
-ExecStart=/opt/wrclushu/wrclushu
+# 管理后台：密码登录 + 3 天内存 token，不再限制来源 IP。
+# 密码哈希可通过 systemd LoadCredential 提供：
+LoadCredential=admin-password-hash.txt:/opt/wrclushu/admin-password-hash.txt
+ExecStart=/opt/wrclushu/start.sh
 Restart=always
 RestartSec=2
 LimitNOFILE=65535

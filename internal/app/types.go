@@ -15,8 +15,8 @@ type server struct {
 	ghostDir      string
 	// dataDir 是 DATA_DIR，涂装/贴纸等二进制资源都落在该目录下。
 	dataDir string
-	// adminAllow 是管理面板额外放行的来源（ADMIN_ALLOW），留空=仅本机。
-	adminAllow adminAccessList
+	// adminAuth 管理后台的密码与内存 token 鉴权状态（不落库，进程重启即失效）。
+	adminAuth *adminAuth
 	// rotationMu 保护日赛轮换的并发执行（后台循环 / 面板手动换图 / 启动检查）。
 	rotationMu sync.Mutex
 }

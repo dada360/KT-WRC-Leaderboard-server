@@ -139,17 +139,16 @@ go run ./cmd/wrclushu
 
 ## 管理面板访问
 
-`/admin/*` 只允许本机回环（`127.0.0.1` / `::1`）访问；远程部署默认用 SSH 隧道，确需直连时用
-`ADMIN_ALLOW` 指定来源（语义与 WRC9 的 `-admin-allow` 一致）：
+后台改为**管理密码登录 + token 鉴权**，不再限制来源 IP（`ADMIN_ALLOW` 已废弃）：
 
-```bash
-# 逗号分隔 IP 或 CIDR，裸 IP 按 /32 处理；留空=仅本机
-ADMIN_ALLOW=144.255.99.26,10.0.0.0/8 ./wrclushu
-```
-
-- 只认 TCP 来源（`RemoteAddr`），**不信任** `X-Forwarded-For`，伪造请求头无法绕过
-- 非法值启动时直接报错退出，避免"以为配了白名单其实没生效"
-- 面板本身没有账号密码，放行公网 IP 等于把这台机器的管理入口暴露给该 IP，建议仍优先用 SSH 隧道
+- 登录页：`https://<服务器IP>:28067/admin/login`
+- 密码以 bcrypt 哈希配置：优先读 `ADMIN_PASSWORD_HASH`，也可暂用明文 `ADMIN_PASSWORD`（启动时转哈希）
+- systemd 部署推荐用 `LoadCredential=admin-password-hash.txt:/opt/wrclushu/admin-password-hash.txt`
+  （`start.sh` 会把凭据注入为 `ADMIN_PASSWORD_HASH`）
+- 登录成功后发 3 天有效的随机 token：浏览器走 `HttpOnly; Secure; SameSite=Strict` Cookie，脚本可用
+  `Authorization: Bearer <token>`；token **只存在进程内存**，服务重启即全部失效
+- 退出登录会立即撤销当前 token；同一 IP 连续输错 5 次密码锁定 15 分钟；Cookie 方式下的写请求校验同源 Origin
+- 未配置密码时后台登录关闭（不会退回到无密码/IP 白名单模式）
 
 ## 数据库
 

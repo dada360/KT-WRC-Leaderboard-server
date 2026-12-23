@@ -167,6 +167,7 @@ func TestAdminRotationSettingsAndReroll(t *testing.T) {
 	pageReq.RemoteAddr = "127.0.0.1:12345"
 	pageReq.Host = "127.0.0.1"
 	pageReq.Header.Set("Accept", "text/html")
+	attachTestAdminCookie(pageReq)
 	pageRec := httptest.NewRecorder()
 	router.ServeHTTP(pageRec, pageReq)
 	if pageRec.Code != http.StatusOK {

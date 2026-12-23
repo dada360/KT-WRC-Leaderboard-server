@@ -113,6 +113,7 @@ var adminLiveriesPage = template.Must(template.New("admin-liveries").Parse(`<!do
     <a href="/admin/rotation">日赛轮换</a><span class="sep">|</span>
     <a href="/admin/daily-challenges">日赛手动配置</a><span class="sep">|</span>
     <a href="/admin/ip-whitelist">IP 白名单</a>
+    <form method="post" action="/admin/logout" style="display:inline; margin-left:14px;"><button type="submit" style="padding:2px 8px; font-size:12px;">退出登录</button></form>
   </div>
   <div id="page-message" class="msg{{if .Message}} {{end}}">{{.Message}}</div>
 
@@ -286,6 +287,10 @@ var adminLiveriesPage = template.Must(template.New("admin-liveries").Parse(`<!do
           credentials: 'same-origin',
           body: new FormData(form)
         })
+        if (response.status === 401) {
+          location.href = '/admin/login'
+          return
+        }
         let payload = null
         try { payload = await response.json() } catch (e) { payload = null }
         if (!response.ok || !payload || payload.status !== 0) {
@@ -332,6 +337,10 @@ var adminLiveriesPage = template.Must(template.New("admin-liveries").Parse(`<!do
               headers: { 'Accept': 'application/json' },
               credentials: 'same-origin'
             })
+            if (response.status === 401) {
+              location.href = '/admin/login'
+              return
+            }
             let payload = null
             try { payload = await response.json() } catch (e) { payload = null }
             if (!response.ok || !payload || payload.status !== 0) {
